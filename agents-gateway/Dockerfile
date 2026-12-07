@@ -9,7 +9,7 @@
 # "fatal: Remote branch v0.8.3 not found in upstream origin". If 0.8.3 is meant
 # to ship, tag it in sera-mcp and bump this SHA.
 ARG SERA_MCP_REF=993dd2a25dd736cb123afd6c2f17f5d277912817
-FROM node:20-alpine@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293 AS sera-mcp-build
+FROM node:25-alpine@sha256:bdf2cca6fe3dabd014ea60163eca3f0f7015fbd5c7ee1b0e9ccb4ced6eb02ef4 AS sera-mcp-build
 RUN apk add --no-cache git python3 make g++
 WORKDIR /opt
 # Fetch exactly one commit by SHA (GitHub permits fetching a reachable SHA).
@@ -24,7 +24,7 @@ RUN npm run build
 RUN npm prune --omit=dev
 
 # ── stage 2: build the gateway ─────────────────────────────────────────
-FROM node:20-alpine@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293 AS gateway-build
+FROM node:25-alpine@sha256:bdf2cca6fe3dabd014ea60163eca3f0f7015fbd5c7ee1b0e9ccb4ced6eb02ef4 AS gateway-build
 WORKDIR /app
 
 COPY package.json package-lock.json* tsconfig.base.json ./
@@ -47,7 +47,7 @@ RUN npm prune --omit=dev --workspace=sera-agents-gateway --include-workspace-roo
 RUN mkdir -p /app/agents-gateway/node_modules
 
 # ── stage 3: runtime ───────────────────────────────────────────────────
-FROM node:20-alpine@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293
+FROM node:25-alpine@sha256:bdf2cca6fe3dabd014ea60163eca3f0f7015fbd5c7ee1b0e9ccb4ced6eb02ef4
 WORKDIR /app
 ENV NODE_ENV=production
 ENV SERA_MCP_PATH=/opt/sera-mcp/dist/index.js
