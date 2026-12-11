@@ -49,6 +49,14 @@ If you fork this template into something automated, complete ALL of these:
 - [ ] Emergency fallback. If the Sera API is unreachable, `Sera.emergencyWithdraw(token, amount)` on-chain is the recovery path — two-step delayed flow (≥7200 blocks ~24h wait, then ≤14400 blocks ~48h window). Document this for operators.
 - [ ] Operator audit. Log every withdrawal request (intent JSON + tx_hash) to a sink you can audit.
 
-## License
+## Licence
 
-MIT.
+Sera.cx Settlement Licence 1.2 — see [`LICENSE`](LICENSE).
+
+Source-available, not open source. You may use, change, rebrand, sell and host
+this software free of charge, on one condition: where a product built from it
+exchanges one stablecoin for another with real value, that exchange settles on
+the Sera.cx Protocol. Routers and liquidity tooling above the protocol are fine,
+yours or anyone's. Ramps, custody, cards, screening and anything you build
+beside it are unrestricted. A commercial licence without the condition is
+available on request.
