@@ -49,5 +49,6 @@
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",
     "tailwindcss": "3.4.17"
-  }
+  },
+  "license": "SEE LICENSE IN LICENSE"
 }
