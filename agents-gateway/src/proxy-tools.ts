@@ -45,6 +45,10 @@ const maxConcurrency = z.number().int().positive().max(20).optional();
 export interface ProxyTool {
   /** Gateway tool name + REST path segment (POST /<name>). */
   name: string;
+  /** Human-readable title (MCP `title` + tool annotation). */
+  title: string;
+  /** True when the tool calls third-party FX providers outside Sera. */
+  external?: boolean;
   /** Upstream sera-mcp tool this forwards to. */
   upstream: string;
   /** One-line summary for MCP + OpenAPI. */
@@ -56,30 +60,37 @@ export interface ProxyTool {
 export const PROXY_TOOLS: ProxyTool[] = [
   {
     name: "markets",
+    title: "List FX markets",
     upstream: "sera.get_markets",
     summary: "List active FX markets — the tradeable stablecoin pairs.",
     shape: {},
   },
   {
     name: "mid",
+    title: "External mid rate",
+    external: true,
     upstream: "sera.multi_source_mid",
     summary: "Median external mid rate for a pair across three free FX providers.",
     shape: { base: ccy, quote: ccy },
   },
   {
     name: "compare_fx",
+    title: "Compare to ECB rate",
+    external: true,
     upstream: "sera.compare_to_external_fx",
     summary: "Diff Sera's reference rate against Frankfurter (ECB) to surface bias.",
     shape: { base: ccy, quote: ccy },
   },
   {
     name: "market_health",
+    title: "Corridor health check",
     upstream: "sera.market_health",
     summary: "Quotability check for a corridor — can it be traded right now?",
     shape: { from: ccy, to: ccy, gas_mode: gasMode },
   },
   {
     name: "spread_radar",
+    title: "Spread radar",
     upstream: "sera.spread_radar",
     summary: "Flag pair asymmetry and triangular drift across a fiat basket. No liquidity needed.",
     shape: {
@@ -95,6 +106,8 @@ export const PROXY_TOOLS: ProxyTool[] = [
   },
   {
     name: "find_deals",
+    title: "Find FX deals",
+    external: true,
     upstream: "sera.find_deals",
     summary: "Scan markets in parallel, diff each against external mid, rank the deals.",
     shape: {
@@ -110,6 +123,7 @@ export const PROXY_TOOLS: ProxyTool[] = [
   },
   {
     name: "scan_markets",
+    title: "Scan markets",
     upstream: "sera.scan_markets",
     summary: "Probe pairs for quotability + executable price at a notional.",
     shape: {
@@ -121,6 +135,7 @@ export const PROXY_TOOLS: ProxyTool[] = [
   },
   {
     name: "probe_depth",
+    title: "Probe price depth",
     upstream: "sera.probe_depth",
     summary: "Characterize price impact across a size ladder for one pair.",
     shape: {
@@ -137,18 +152,21 @@ export const PROXY_TOOLS: ProxyTool[] = [
   },
   {
     name: "round_trip_cost",
+    title: "Round-trip cost",
     upstream: "sera.round_trip_cost",
     summary: "Cost of A→B→A — reveals the maker hedge floor for a pair.",
     shape: { from: ccy, to: ccy, amount: z.number().positive(), gas_mode: gasMode },
   },
   {
     name: "fx_quote_diff",
+    title: "Quote vs reference gap",
     upstream: "sera.fx_quote_diff",
     summary: "Gap between the reference rate and the executable quote for a pair.",
     shape: { from: ccy, to: ccy, notional: z.number().positive().optional(), gas_mode: gasMode },
   },
   {
     name: "compare_corridors",
+    title: "Compare corridors",
     upstream: "sera.compare_corridors",
     summary: "Rank candidate source tokens by cost to deliver an exact target amount.",
     shape: {
@@ -165,6 +183,7 @@ export const PROXY_TOOLS: ProxyTool[] = [
   },
   {
     name: "maker_quote_ladder",
+    title: "Maker spread ladder",
     upstream: "sera.maker_quote_ladder",
     summary: "Project maker earnings across a 5→200 bps spread ladder for a pair.",
     shape: {
@@ -179,6 +198,7 @@ export const PROXY_TOOLS: ProxyTool[] = [
   },
   {
     name: "quote_recipient_amount",
+    title: "Quote for exact recipient amount",
     upstream: "sera.quote_recipient_amount",
     summary: "Inverse quote — the input required to deliver an exact recipient amount.",
     shape: {
