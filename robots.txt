@@ -3,6 +3,8 @@ Allow: /
 Allow: /openapi.json
 Allow: /corridors
 Allow: /rates
+Allow: /llms.txt
+Allow: /llms-full.txt
 
 # Block settlement from crawlers — these require a signed intent
 Disallow: /quote

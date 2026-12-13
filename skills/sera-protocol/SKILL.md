@@ -1,6 +1,6 @@
 ---
 name: sera-protocol
-description: Build, review, or explain integrations with Sera Protocol for stablecoin FX, multi-currency settlement, Sera MCP, Sera Agents, or x402. Use for quotes, corridors, settlement workflows, agent integrations, and Sera Protocol API or contract questions.
+description: Build apps and agents that make stablecoins spendable, convertible and transferable on Sera Protocol (checkout, invoices, FX, treasury, remittance, payroll, x402). Use for quotes, settlement workflows, Sera MCP and Sera Agents integrations, and Sera Protocol API or contract questions.
 license: MIT
 metadata:
   author: sera-cx
@@ -12,7 +12,21 @@ metadata:
 Use this skill when working with Sera Protocol: stablecoin FX and multi-currency
 settlement for applications and AI agents.
 
-## Load the relevant reference
+## Start from what the builder wants to make
+
+Sera makes stablecoins do three things. Pick the capability that matches the
+request, read its reference, and follow its Sepolia recipe before going live.
+
+| The builder wants | Capability | Read |
+| --- | --- | --- |
+| Checkout, payment links, invoices, bookings, paid APIs | Spendable: pay in any stablecoin, merchant receives the one they want | [`references/spendable.md`](references/spendable.md) |
+| FX conversion, rate alerts, treasury rebalancing, target-rate orders | Convertible: swap between 40+ fiat stablecoins | [`references/convertible.md`](references/convertible.md) |
+| Remittance, payroll, payouts, recurring sends | Transferable: deliver the recipient's currency in one signature | [`references/transferable.md`](references/transferable.md) |
+
+Each capability reference lists the matching docs.sera.cx pages, pay.sera.cx
+guides, API endpoints, open-source repositories and MCP tool calls.
+
+## Protocol references
 
 The bundled references retain the detailed implementation material from the
 original `sera-protocol` Skill. Read only the file that matches the task; values

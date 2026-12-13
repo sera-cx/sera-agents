@@ -27,6 +27,8 @@ COPY logo.png /usr/share/nginx/html/
 # These are same-origin so the CSP needs no 'unsafe-inline' and no CDN origin.
 COPY assets /usr/share/nginx/html/assets/
 COPY robots.txt /usr/share/nginx/html/
+COPY llms.txt /usr/share/nginx/html/
+COPY llms-full.txt /usr/share/nginx/html/
 COPY sitemap.xml /usr/share/nginx/html/
 # Discovery manifests: agent card + MCP catalog served at /.well-known/*
 COPY .well-known /usr/share/nginx/html/.well-known/

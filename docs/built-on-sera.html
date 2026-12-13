@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Built on Sera — Sera for Agents</title>
+  <meta name="theme-color" content="#06070A" />
+  <meta name="description" content="Apps and agents built on Sera that make stablecoins spendable, convertible and transferable, and how to add yours." />
+  <meta name="author" content="Sera Protocol" />
+  <link rel="canonical" href="https://agents.sera.cx/docs/built-on-sera.html" />
+
+  <!-- Favicon -->
+    <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png" />
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Sera for Agents" />
+  <meta property="og:title" content="Built on Sera — Sera for Agents" />
+  <meta property="og:description" content="Apps and agents built on Sera that make stablecoins spendable, convertible and transferable, and how to add yours." />
+  <meta property="og:url" content="https://agents.sera.cx/docs/built-on-sera.html" />
+  <meta property="og:image" content="https://agents.sera.cx/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Sera for Agents — multi-currency settlement for AI agents" />
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Built on Sera — Sera for Agents" />
+  <meta name="twitter:description" content="Apps and agents built on Sera that make stablecoins spendable, convertible and transferable, and how to add yours." />
+  <meta name="twitter:image" content="https://agents.sera.cx/og-image.png" />
+  <!-- Self-hosted fonts (see assets/css/fonts.css). Replaces the Google
+       Fonts stylesheet + preconnects, which were the last third-party
+       origins on the page and the last reason the CSP could not be
+       style-src 'self' / font-src 'self'. Preloads stand in for the
+       preconnects they replace. -->
+  <link rel="preload" href="/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/css/fonts.css" />
+
+  <!-- Compiled at build time (npm run build:css); replaces the Play CDN
+       and the inline tailwind.config, so the page needs no third-party
+       script and no inline script or style blocks. -->
+  <link rel="stylesheet" href="/assets/tailwind.css" />
+  <link rel="stylesheet" href="/assets/css/docs-recipes.css" />
+</head>
+<body class="font-sans antialiased">
+
+  <header class="fixed top-0 inset-x-0 z-50 glass border-b border-white/5">
+    <div class="max-w-7xl mx-auto px-5 lg:px-6 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-5">
+        <a href="../" class="flex items-center gap-2.5">
+          <img src="../logo.png" alt="Sera" class="w-7 h-7 rounded-md" />
+          <span class="font-semibold tracking-tight">Sera <span class="text-chalk-500 font-normal">for Agents</span></span>
+        </a>
+        <span class="text-chalk-500">/</span>
+        <a href="index.html" class="text-sm text-chalk-300 hover:text-chalk-50">Docs</a>
+        <span class="text-chalk-500">/</span>
+        <span class="text-sm text-chalk-300">Built on Sera</span>
+      </div>
+      <nav class="hidden lg:flex items-center gap-6 text-sm text-chalk-300">
+        <a href="../#paths" class="hover:text-chalk-50">Paths</a>
+        <a href="../#build" class="hover:text-chalk-50">Build</a>
+        <a href="index.html" class="text-chalk-50 font-medium">Docs</a>
+        <a href="https://github.com/sera-cx/sera-agents" target="_blank" class="hover:text-chalk-50">GitHub</a>
+      </nav>
+      <a href="../#install" class="hidden sm:inline-block text-sm bg-accent-500 text-ink-950 font-semibold px-4 py-2 rounded-lg hover:bg-accent-400 transition">Get started</a>
+    </div>
+  </header>
+
+  <div class="max-w-7xl mx-auto px-5 lg:px-6 grid lg:grid-cols-[240px_minmax(0,1fr)] gap-10 pt-28 pb-24">
+
+    <aside class="sidebar lg:sticky lg:top-20 self-start">
+      <div class="group-label">Get started</div>
+      <a href="index.html">Overview</a>
+      <a href="architecture.html">Architecture</a>
+      <a href="concepts.html">Concepts</a>
+      <div class="group-label">Build</div>
+      <a href="tutorials/">Tutorials</a>
+      <a href="recipes.html">Recipes</a>
+      <a href="built-on-sera.html" class="active">Built on Sera</a>
+      <div class="group-label">Reference</div>
+      <a href="api/">API reference (55)</a>
+      <div class="group-label">Resources</div>
+      <a href="https://github.com/sera-cx/sera-mcp" target="_blank">sera-mcp on GitHub</a>
+      <a href="https://github.com/sera-cx/sera-agents" target="_blank">sera-agents on GitHub</a>
+      <a href="https://docs.sera.cx" target="_blank">Appchain spec &amp; protocol docs</a>
+    </aside>
+
+    <main class="max-w-3xl">
+      <div class="text-xs font-mono uppercase tracking-widest text-accent-400 mb-3">Showcase</div>
+      <h1 class="text-4xl sm:text-5xl font-bold gradient-text leading-tight mb-4">Built on Sera</h1>
+      <p class="text-lg mb-10 text-chalk-300">Apps and agents that make stablecoins spendable, convertible and transferable with Sera. Building something? Start from the <a href="https://agents.sera.cx/llms.txt" class="text-accent-400 hover:underline">llms.txt</a> or the <a href="https://github.com/sera-cx/sera-agents/tree/main/skills/sera-protocol" target="_blank" class="text-accent-400 hover:underline">Sera Protocol skill</a>.</p>
+
+      <div class="recipe">
+        <span class="badge">spendable</span>
+        <h3>SeraPay</h3>
+        <p class="blurb">Payment links, branded QR codes and a merchant dashboard. Customers pay in the stablecoin they hold; the merchant receives the one they chose.</p>
+        <p class="text-sm"><a href="https://pay.sera.cx" target="_blank" class="text-accent-400 hover:underline">pay.sera.cx</a> · <a href="https://github.com/sera-cx/sera-pay" target="_blank" class="text-accent-400 hover:underline">Source</a></p>
+      </div>
+      <div class="recipe">
+        <span class="badge">transferable</span>
+        <h3>Sera.cx Payroll</h3>
+        <p class="blurb">Source-available payroll client. Employers fund a pay run in any supported stablecoin; each employee picks the stablecoin, or the bank payout, they receive.</p>
+        <p class="text-sm"><a href="https://sera-cx.github.io/sera-payroll/" target="_blank" class="text-accent-400 hover:underline">Live demo</a> · <a href="https://github.com/sera-cx/sera-payroll" target="_blank" class="text-accent-400 hover:underline">Source</a></p>
+      </div>
+      <div class="recipe">
+        <span class="badge">convertible</span>
+        <h3>Sera FX rates</h3>
+        <p class="blurb">Free real-time buy, sell and mid-market FX rates, with an MCP server for agents.</p>
+        <p class="text-sm"><a href="https://fx.sera.cx" target="_blank" class="text-accent-400 hover:underline">fx.sera.cx</a> · <a href="https://github.com/sera-cx/FREE-FX-Rates-by-Sera.CX" target="_blank" class="text-accent-400 hover:underline">Source</a></p>
+      </div>
+      <div class="recipe">
+        <span class="badge">spendable</span><span class="badge">reference flow</span>
+        <h3>Invoice payer</h3>
+        <p class="blurb">A programmatic agent that finds the cheapest source stablecoin for an invoice and pays it.</p>
+        <p class="text-sm"><a href="https://github.com/sera-cx/sera-agents/tree/main/examples/invoice-payer" target="_blank" class="text-accent-400 hover:underline">Source</a></p>
+      </div>
+      <div class="recipe">
+        <span class="badge">convertible</span><span class="badge">reference flow</span>
+        <h3>Treasury rebalancer</h3>
+        <p class="blurb">A programmatic agent that values a multi-currency treasury and plans the swaps back to target weights.</p>
+        <p class="text-sm"><a href="https://github.com/sera-cx/sera-agents/tree/main/examples/treasury-rebalancer" target="_blank" class="text-accent-400 hover:underline">Source</a></p>
+      </div>
+
+      <h2 class="text-2xl font-semibold mt-12 mb-3">Add your project</h2>
+      <p class="text-chalk-300 mb-4">Open a pull request that adds a card to <code class="font-mono text-accent-400 text-sm">docs/built-on-sera.html</code> with the project name, which capability it uses (spendable, convertible or transferable), one sentence on what it does, and a link to the live app or source. Projects must run on Sera mainnet or Sepolia.</p>
+      <p class="text-sm text-chalk-500"><a href="https://github.com/sera-cx/sera-agents/blob/main/docs/built-on-sera.html" target="_blank" class="text-accent-400 hover:underline">Edit this page on GitHub</a></p>
+    </main>
+  </div>
+
+  <footer class="border-t border-white/5 py-10">
+    <div class="max-w-7xl mx-auto px-5 lg:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-chalk-500">
+      <div class="font-mono">v0.8.3 · MIT · 55 tools live</div>
+      <div>Built on <a href="https://docs.sera.cx" target="_blank" class="hover:text-chalk-300">Sera Protocol</a>.</div>
+    </div>
+  </footer>
+</body>
+</html>

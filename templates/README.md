@@ -12,6 +12,18 @@ Seven starters for common shapes. Copy whichever matches what you're building, c
 | [`market-maker/`](market-maker) | Deterministic two-sided spread bot | You want a Sepolia-safe cancel-before-place maker loop (no LLM in the inner loop). |
 | [`withdraw-cli/`](withdraw-cli) | Dual-sig withdraw walkthrough | You want to exercise `withdraw_request` → `withdraw_build` → `withdraw_send` interactively. |
 
+## Start by capability
+
+Pick what your product needs stablecoins to do, then the starter and the recipe that go with it. Each recipe runs end to end on Sepolia.
+
+| Capability | Starters | Reference flows and apps | Recipe |
+|---|---|---|---|
+| Spendable (checkout, invoices, paid APIs) | `webhook-agent`, `web-chat` | [`examples/invoice-payer`](../examples/invoice-payer), [`x402-service`](../x402-service), [sera-pay](https://github.com/sera-cx/sera-pay) | [spendable.md](../skills/sera-protocol/references/spendable.md) |
+| Convertible (FX, treasury, target rates) | `chat-cli`, `market-maker` | [`examples/treasury-rebalancer`](../examples/treasury-rebalancer) | [convertible.md](../skills/sera-protocol/references/convertible.md) |
+| Transferable (remittance, payroll, payouts) | `slack-agent`, `discord-agent`, `withdraw-cli` | [sera-payroll](https://github.com/sera-cx/sera-payroll) | [transferable.md](../skills/sera-protocol/references/transferable.md) |
+
+There is no dedicated remittance or recurring-send starter yet; the transferable recipe plus `webhook-agent` triggered by a scheduler is the closest shape today.
+
 ## Common scaffolding
 
 Every template is:
