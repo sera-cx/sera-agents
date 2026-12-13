@@ -1,0 +1,49 @@
+/**
+ * Boot. Env:
+ *   FX_NETWORKS        comma list, default "eip155:11155111" (Sepolia). Mainnet "eip155:1"
+ *                      also needs FX_MAINNET_ACK=true.
+ *   SERA_API_<chainId> override Sera API base per chain (defaults below)
+ *   RPC_URL_<chainId>  optional RPC; enables EIP-1271, balance and delivery checks
+ *   SERA_API_KEY       optional "key:secret", used only to look up settlement tx hashes
+ *   FX_SETTLE_TOKEN    optional bearer required on POST /settle
+ *   HOST, PORT         default 127.0.0.1:8403
+ */
+import { serve } from "@hono/node-server";
+import { buildApp } from "./app.js";
+import { makeChain } from "./chain.js";
+import { FxFacilitator, type NetworkBackend } from "./facilitator.js";
+import { SeraClient } from "./sera.js";
+
+const DEFAULT_API: Record<string, string> = {
+  "1": "https://api.sera.cx/api/v1",
+  "11155111": "https://api-testnet.sera.cx/api/v1",
+};
+
+const networks = (process.env.FX_NETWORKS ?? "eip155:11155111")
+  .split(",")
+  .map((s) => s.trim())
+  .filter(Boolean);
+if (networks.includes("eip155:1") && process.env.FX_MAINNET_ACK !== "true") {
+  console.error("Refusing to start on mainnet without FX_MAINNET_ACK=true");
+  process.exit(1);
+}
+
+const backends: NetworkBackend[] = networks.map((network) => {
+  const id = network.split(":")[1] ?? "";
+  const api = process.env[`SERA_API_${id}`] ?? DEFAULT_API[id];
+  if (!api)
+    throw new Error(`No Sera API for ${network}. Sera runs on eip155:1 and eip155:11155111.`);
+  const rpc = process.env[`RPC_URL_${id}`];
+  return {
+    network,
+    sera: new SeraClient(api, { apiKey: process.env.SERA_API_KEY }),
+    chain: rpc ? makeChain(rpc) : undefined,
+  };
+});
+
+const fac = new FxFacilitator({ networks: backends });
+const app = buildApp(fac, backends, { bearer: process.env.FX_SETTLE_TOKEN });
+const port = Number(process.env.PORT ?? 8403);
+const hostname = process.env.HOST ?? "127.0.0.1";
+serve({ fetch: app.fetch, port, hostname });
+console.log(`Sera FX402 facilitator on http://${hostname}:${port} for ${networks.join(", ")}`);

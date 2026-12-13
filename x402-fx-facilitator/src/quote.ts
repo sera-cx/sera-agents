@@ -1,0 +1,80 @@
+/**
+ * Exact-output quoting on top of Sera's exact-input /swap/quote
+ * (scheme_fx_evm.md §1.2). Finds an input amount whose signed
+ * minOutputAmount is >= the target, keeping the surplus small.
+ */
+import type { SeraClient, SeraQuote } from "./sera.js";
+import type { PaymentRequirements } from "./types.js";
+
+export interface FxQuoteRequest {
+  requirements: PaymentRequirements;
+  payer: string;
+  inputToken: string;
+  /** Initial guess of input atomic units per output atomic unit is learned from a probe. */
+  maxAttempts?: number;
+  /** Stop once output is within this many bps above target. Default 50 (0.5%). */
+  toleranceBps?: number;
+  now?: () => number;
+}
+
+export interface FxQuote {
+  quoteId: string;
+  intent: SeraQuote["route_params"];
+  permit: SeraQuote["permit"];
+  inputAmount: string;
+  outputAmount: string;
+  expiresAt: number;
+}
+
+export class QuoteError extends Error {}
+
+export async function quoteExactOutput(sera: SeraClient, q: FxQuoteRequest): Promise<FxQuote> {
+  const r = q.requirements;
+  const target = BigInt(r.amount);
+  if (target <= 0n) throw new QuoteError("amount must be > 0");
+  const tol = BigInt(q.toleranceBps ?? 50);
+  const now = q.now?.() ?? Math.floor(Date.now() / 1000);
+  const expiration = now + r.maxTimeoutSeconds;
+  const ask = (from: bigint) =>
+    sera.quote({
+      from_token: q.inputToken,
+      to_token: r.asset,
+      from_amount: from.toString(),
+      owner_address: q.payer,
+      recipient: r.payTo,
+      expiration,
+      gas_mode: "pay_more",
+    });
+
+  // Probe with the target itself (stablecoins are within a few orders of magnitude
+  // of each other after decimals), then scale by the observed rate.
+  let input = target;
+  let best: SeraQuote | undefined;
+  for (let k = 0; k < (q.maxAttempts ?? 5); k++) {
+    const quote = await ask(input);
+    const out = BigInt(quote.route_params.minOutputAmount);
+    if (out >= target) {
+      best = quote;
+      if (out * 10_000n <= target * (10_000n + tol)) break;
+    }
+    if (out === 0n) {
+      input *= 10n;
+      continue;
+    }
+    // Next guess: scale so output lands ~tol/2 above target. Round up.
+    const want = target * (20_000n + tol);
+    const next = (input * want + out * 20_000n - 1n) / (out * 20_000n);
+    if (next === input) input += 1n;
+    else input = next;
+  }
+  if (!best)
+    throw new QuoteError("could not find an input amount that covers the requested output");
+  return {
+    quoteId: best.uuid,
+    intent: best.route_params,
+    permit: best.permit ?? null,
+    inputAmount: best.route_params.maxInputAmount,
+    outputAmount: best.route_params.minOutputAmount,
+    expiresAt: best.expires_at,
+  };
+}
