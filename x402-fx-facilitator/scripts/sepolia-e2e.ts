@@ -30,7 +30,8 @@ const API = process.env.SERA_API_11155111 ?? "https://api-testnet.sera.cx/api/v1
 const rpc = process.env.RPC_URL_11155111;
 const sera = new SeraClient(API, { apiKey: process.env.SERA_API_KEY });
 const cfg = await sera.getConfig();
-if (cfg.chain_id !== 11155111) throw new Error(`Sera API at ${API} is chain ${cfg.chain_id}, not Sepolia`);
+if (cfg.chain_id !== 11155111)
+  throw new Error(`Sera API at ${API} is chain ${cfg.chain_id}, not Sepolia`);
 
 const account = privateKeyToAccount(env("PAYER_PRIVATE_KEY") as `0x${string}`);
 const wallet = createWalletClient({ account, chain: sepolia, transport: http(rpc) });
@@ -50,9 +51,24 @@ const fac = new FxFacilitator({
 });
 
 console.log("1. quoting + signing as", account.address);
-const payment = await createFxPayment({ requirements, inputToken: env("INPUT_TOKEN"), wallet, sera });
-console.log("   pays up to", payment.payload.intent.maxInputAmount, "of", payment.payload.intent.inputToken);
-console.log("   seller gets at least", payment.payload.intent.minOutputAmount, "of", requirements.asset);
+const payment = await createFxPayment({
+  requirements,
+  inputToken: env("INPUT_TOKEN"),
+  wallet,
+  sera,
+});
+console.log(
+  "   pays up to",
+  payment.payload.intent.maxInputAmount,
+  "of",
+  payment.payload.intent.inputToken,
+);
+console.log(
+  "   seller gets at least",
+  payment.payload.intent.minOutputAmount,
+  "of",
+  requirements.asset,
+);
 
 const req = { x402Version: 2 as const, paymentPayload: payment, paymentRequirements: requirements };
 console.log("2. verify:", await fac.verify(req));

@@ -33,11 +33,11 @@ delay payments. It cannot redirect them, overcharge the payer, or short the sell
 
 ## Endpoints
 
-| Endpoint | Purpose |
-| -------- | ------- |
-| `GET /supported` | x402 v2 `kinds`: `fx` on each configured network |
-| `POST /verify` | x402 v2 verify (read-only) |
-| `POST /settle` | x402 v2 settle (idempotent per intent uuid) |
+| Endpoint         | Purpose                                                                                     |
+| ---------------- | ------------------------------------------------------------------------------------------- |
+| `GET /supported` | x402 v2 `kinds`: `fx` on each configured network                                            |
+| `POST /verify`   | x402 v2 verify (read-only)                                                                  |
+| `POST /settle`   | x402 v2 settle (idempotent per intent uuid)                                                 |
 | `POST /fx/quote` | `{requirements, payer, inputToken}` → Sera Intent sized so output ≥ amount (≤ 0.5% surplus) |
 
 ## Run
@@ -49,14 +49,14 @@ npm test
 npm start             # Sepolia, 127.0.0.1:8403
 ```
 
-| Env | Default | Notes |
-| --- | ------- | ----- |
-| `FX_NETWORKS` | `eip155:11155111` | add `eip155:1` only with `FX_MAINNET_ACK=true` |
-| `SERA_API_<chainId>` | Sera's public API | override per chain |
-| `RPC_URL_<chainId>` | unset | enables EIP-1271 wallets, balance checks and on-chain delivery confirmation |
-| `SERA_API_KEY` | unset | `key:secret`, only to look up the settlement tx hash via `/fills` |
-| `FX_SETTLE_TOKEN` | unset | bearer required on `/settle` |
-| `HOST` / `PORT` | `127.0.0.1` / `8403` | |
+| Env                  | Default              | Notes                                                                       |
+| -------------------- | -------------------- | --------------------------------------------------------------------------- |
+| `FX_NETWORKS`        | `eip155:11155111`    | add `eip155:1` only with `FX_MAINNET_ACK=true`                              |
+| `SERA_API_<chainId>` | Sera's public API    | override per chain                                                          |
+| `RPC_URL_<chainId>`  | unset                | enables EIP-1271 wallets, balance checks and on-chain delivery confirmation |
+| `SERA_API_KEY`       | unset                | `key:secret`, only to look up the settlement tx hash via `/fills`           |
+| `FX_SETTLE_TOKEN`    | unset                | bearer required on `/settle`                                                |
+| `HOST` / `PORT`      | `127.0.0.1` / `8403` |                                                                             |
 
 ### Payer side
 
