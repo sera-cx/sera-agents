@@ -1,5 +1,5 @@
 import { createWalletClient, http } from "viem";
-import { privateKeyToAccount } from "viem/accounts";
+import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { sepolia } from "viem/chains";
 import { type FetchLike, SeraClient } from "../src/sera.js";
 import {
@@ -20,12 +20,8 @@ export const MYRT = "0x00000000000000000000000000000000000000a1";
 export const SELLER = "0x209693Bc6afc0C5328bA36FaF03C514EF312287C";
 export const API = "https://api-testnet.sera.cx/api/v1";
 
-export const payerAccount = privateKeyToAccount(
-  "0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d",
-);
-export const otherAccount = privateKeyToAccount(
-  "0x5de4111afa1a4b94908f83103eb1f1706367c2e68ca870fc3fb9a804cdab365a",
-);
+export const payerAccount = privateKeyToAccount(generatePrivateKey());
+export const otherAccount = privateKeyToAccount(generatePrivateKey());
 export const wallet = createWalletClient({
   account: payerAccount,
   chain: sepolia,
