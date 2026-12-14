@@ -80,7 +80,17 @@ export class SeraClient {
       json = { detail: text };
     }
     if (!res.ok) {
-      throw new SeraApiError(res.status, json?.error_code, String(json?.detail ?? res.statusText));
+      // Sera returns either {detail: "msg", error_code: "X"} or
+      // {detail: {success: false, error: "no_liquidity"}} (seen on testnet, 2026-12).
+      const d = json?.detail;
+      const code =
+        json?.error_code ??
+        (d && typeof d === "object" ? (d.error_code ?? d.error) : undefined);
+      const msg =
+        d && typeof d === "object"
+          ? String(d.message ?? d.error ?? res.statusText)
+          : String(d ?? res.statusText);
+      throw new SeraApiError(res.status, code == null ? undefined : String(code), msg);
     }
     return json as T;
   }
@@ -152,7 +162,7 @@ export class SeraClient {
 /** Map Sera error codes to x402 `fx` error reasons (scheme_fx_evm.md §1.6). */
 export function mapSeraError(e: unknown): string {
   if (e instanceof SeraApiError) {
-    switch (e.errorCode) {
+    switch (e.errorCode?.toUpperCase()) {
       case "QUOTE_STALE":
       case "INTENT_DEADLINE_EXPIRED":
         return "fx_quote_expired";
