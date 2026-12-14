@@ -76,52 +76,94 @@ async function run<T>(fn: () => Promise<T> | T) {
   }
 }
 
+/**
+ * MCP tool annotations. Every gateway tool is keyless and read-only: none of
+ * them moves funds, signs, or changes state on Sera or on-chain. `fx_settle`
+ * only builds unsigned EIP-712 typed data that the caller signs in their own
+ * wallet. Connector directories (Claude, ChatGPT) require a `title` plus
+ * `readOnlyHint`/`destructiveHint` on every tool, so keep these on new tools.
+ */
+function readOnly(title: string, openWorld = false) {
+  return {
+    title,
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: openWorld,
+  } as const;
+}
+
 export function buildMcpServer(handlers: Handlers): McpServer {
   const server = new McpServer({ name: "sera-agents-gateway", version: "0.1.0" });
 
-  // The MCP SDK's tool() generic blows up on Zod v3/v4 compat inference (TS2589),
-  // so we cast schema args at the call site. Runtime validation still runs via Zod;
+  // The MCP SDK's registerTool() generic blows up on Zod v3/v4 compat inference
+  // (TS2589), so we cast at the call site. Runtime validation still runs via Zod;
   // handler param types below stay explicit, so app-level type safety is intact.
-  (server.tool as any)(
+  const register = (server.registerTool as any).bind(server);
+
+  register(
     "fx_quote",
-    "Get a live FX quote between any pair of supported stablecoins. Returns amount_out, mid_rate, network_cost, and a quote_id that fx_settle consumes.",
-    QuoteSchema,
+    {
+      title: "Get FX quote",
+      description:
+        "Get a live FX quote between any pair of supported stablecoins. Returns amount_out, mid_rate, network_cost, and a quote_id that fx_settle consumes.",
+      inputSchema: QuoteSchema,
+      annotations: readOnly("Get FX quote"),
+    },
     async (args: { from_token: string; to_token: string; amount: string }) =>
       run(() => handlers.quote(args)),
   );
 
-  (server.tool as any)(
+  register(
     "fx_settle",
-    "Build an unsigned EIP-712 settlement transaction from a quote. Returns typed_data the caller signs in their wallet.",
-    SettleSchema,
+    {
+      title: "Build settlement intent",
+      description:
+        "Build an unsigned EIP-712 settlement intent from a quote. Returns typed_data for the caller to review and sign in their own wallet. Does not sign, submit, or move funds.",
+      inputSchema: SettleSchema,
+      annotations: readOnly("Build settlement intent"),
+    },
     async (args: { quote_id: string; signer: string }) => run(() => handlers.settle(args)),
   );
 
-  (server.tool as any)(
+  register(
     "corridors",
-    "List supported FX corridors, currencies, and liquidity depth.",
+    {
+      title: "List FX corridors",
+      description: "List supported FX corridors, currencies, and liquidity depth.",
+      annotations: readOnly("List FX corridors"),
+    },
     async () => run(() => handlers.corridors()),
   );
 
   // Keyless read/analytics tools mirrored from sera-mcp (see proxy-tools.ts).
-  // No-input tools register with the 3-arg overload; the rest pass their shape.
+  // No-input tools omit inputSchema; the rest pass their shape.
   for (const t of PROXY_TOOLS) {
     const hasInput = Object.keys(t.shape).length > 0;
+    const config = {
+      title: t.title,
+      description: t.summary,
+      annotations: readOnly(t.title, t.external === true),
+      ...(hasInput ? { inputSchema: t.shape } : {}),
+    };
     if (hasInput) {
-      (server.tool as any)(t.name, t.summary, t.shape, async (args: Record<string, unknown>) =>
+      register(t.name, config, async (args: Record<string, unknown>) =>
         run(() => handlers.proxy(t.upstream, args ?? {})),
       );
     } else {
-      (server.tool as any)(t.name, t.summary, async () =>
-        run(() => handlers.proxy(t.upstream, {})),
-      );
+      register(t.name, config, async () => run(() => handlers.proxy(t.upstream, {})));
     }
   }
 
-  (server.tool as any)(
+  register(
     "rates",
-    "Fetch live reference rates. Pass `pairs` as a comma-separated list, e.g. USDC/BRLA,XSGD/IDRX.",
-    PairsSchema,
+    {
+      title: "Reference FX rates",
+      description:
+        "Fetch live reference rates. Pass `pairs` as a comma-separated list, e.g. USDC/BRLA,XSGD/IDRX.",
+      inputSchema: PairsSchema,
+      annotations: readOnly("Reference FX rates"),
+    },
     async (args: { pairs?: string }) =>
       run(() => {
         const pairs = (args.pairs ?? "")
