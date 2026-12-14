@@ -4,6 +4,11 @@ All notable changes to `sera-agents` are documented in this file.
 
 ## [Unreleased]
 
+### Added — x402 `fx` scheme (Sera FX402) + facilitator
+- `x402/fx/scheme_fx.md`, `x402/fx/scheme_fx_evm.md`: new x402 scheme `fx` in upstream template format. Payer pays in any token; `payTo` receives at least `amount` of `asset` atomically, or nothing moves. EVM method `sera-intent` settles via `SeraSOR.executeIntent`.
+- `x402-fx-facilitator/` (v0.1.0): keyless x402 v2 facilitator (`/supported`, `/verify`, `/settle`) plus `/fx/quote` exact-output quoter and a payer helper (`createFxPayment`). Sepolia by default; mainnet needs `FX_MAINNET_ACK=true`.
+- `x402/fx/UPSTREAM.md`: discussion + PR text for coinbase/x402 (not submitted).
+
 ### Changed — docs + defaults reconciled to current surface
 - Gateway docs (`agents-gateway/README.md`, `package.json`, `.env.example`, `DEPLOY.md`, `integrations/standard-mcp-hosts`) now describe the **17** keyless MCP tools (4 core + 13 analytics), not 4.
 - Dockerfile / local-run docs pin `sera-mcp` at **v0.8.3**.

@@ -1,0 +1,24 @@
+{
+  "name": "sera-x402-fx-facilitator",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "x402 facilitator for the `fx` scheme (Sera FX402): payer pays in any stablecoin, seller receives an exact amount of the token they chose, settled atomically by Sera.",
+  "scripts": {
+    "start": "tsx src/main.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "e2e:sepolia": "tsx scripts/sepolia-e2e.ts"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.11",
+    "hono": "^4.6.0",
+    "viem": "^2.58.8",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "tsx": "^4.0.0",
+    "typescript": "^5.4.0",
+    "vitest": "^4.1.9"
+  }
+}

@@ -16,6 +16,9 @@ regexes = [
   '''(?i)(your[-_])?(api[-_]?key|secret|token|password)["\s:=]+(your-|<|\$\{|\.\.\.|placeholder|REPLACE)''',
   # bash variable substitutions in code blocks (Bearer $VAR, Bearer ${VAR})
   '''Bearer\s+\$\{?[A-Z_][A-Z0-9_]*\}?''',
+  # a bare 20-byte EVM address (public, e.g. "inputToken" in x402 examples). 32-byte
+  # private keys are 64 hex chars and still get caught.
+  '''^0x[0-9a-fA-F]{40}$''',
   # env-example placeholders
   '''=\s*(\.\.\.|<[^>]+>|REPLACE_ME|YOUR_|sk-\.\.\.)''',
 ]
