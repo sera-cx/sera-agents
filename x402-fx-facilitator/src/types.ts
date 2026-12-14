@@ -81,7 +81,13 @@ export interface SettleResponse {
   network: string;
   amount?: string;
   extra?: {
-    fx?: { inputAsset: string; inputAmount: string; outputAmount?: string; tradeId?: string };
+    fx?: {
+      inputAsset: string;
+      inputAmount: string;
+      outputAmount?: string;
+      tradeId?: string;
+      settlement?: string;
+    };
   };
 }
 

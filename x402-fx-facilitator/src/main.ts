@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 /**
  * Boot. Env:
  *   FX_NETWORKS        comma list, default "eip155:11155111" (Sepolia). Mainnet "eip155:1"

@@ -1,4 +1,7 @@
-# Sera FX402 facilitator (x402 scheme `fx`)
+# Sera FX402 (x402 scheme `fx`)
+
+> **Trial software.** Sera FX402 is offered as-is, on a trial basis. You are responsible for your
+> own transactions and for complying with the laws that apply to you. Settlement by Sera.cx.
 
 An [x402](https://github.com/coinbase/x402) facilitator for the **`fx` scheme**: the payer pays in
 **any stablecoin they hold**, and the seller receives **at least the exact amount of the token they
@@ -31,6 +34,37 @@ payer's signature binds the recipient, output token, minimum output, input cap, 
 uuid and deadline, and `SeraSOR` enforces all of them on-chain. A hacked facilitator can refuse or
 delay payments. It cannot redirect them, overcharge the payer, or short the seller.
 
+## Hosted
+
+Once deployed, the facilitator is served at `https://agents.sera.cx/fx402/` (`/supported`,
+`/verify`, `/settle`, `/fx/quote`), on Sepolia. See `docker-compose.yml` and the `fx402` route in
+`agents-gateway/deploy/Caddyfile`. The image is `ghcr.io/sera-cx/sera-x402-fx`.
+
+## Paying from an assistant or agent
+
+`payWithFx` does the whole payer side in one call: it fetches the URL, and if the
+seller answers 402 with an `fx` offer, it quotes on Sera, asks your `approve`
+callback, signs, and retries. Nothing is signed if `approve` returns false.
+
+```ts
+import { payWithFx } from "sera-x402-fx";
+
+const { response, paid } = await payWithFx(
+  url,
+  {},
+  {
+    wallet, // any viem account, e.g. a Privy embedded wallet
+    inputToken: USDC, // what the payer spends
+    networks: ["eip155:1"],
+    approve: async (quote) => askUser(quote.inputAmount, quote.cost), // or a budget check
+  },
+);
+```
+
+The payer always uses the official Sera API for the network (a seller cannot
+redirect it), and refuses to sign if the quote does not pay `payTo` at least
+`amount` of `asset`.
+
 ## Endpoints
 
 | Endpoint         | Purpose                                                                                     |
@@ -43,8 +77,11 @@ delay payments. It cannot redirect them, overcharge the payer, or short the sell
 ## Run
 
 ```bash
-npm install           # from the repo root
-cd x402-fx-facilitator
+npm install sera-x402-fx             # as a library, or:
+npx sera-x402-fx-facilitator          # run the facilitator (Sepolia)
+
+# from this repo:
+npm install && cd x402-fx-facilitator
 npm test
 npm start             # Sepolia, 127.0.0.1:8403
 ```
@@ -65,7 +102,7 @@ npm start             # Sepolia, 127.0.0.1:8403
 ### Official x402 SDK (`@x402/core`)
 
 ```ts
-import { FxEvmClientScheme, FxEvmServerScheme, FxEvmFacilitatorScheme } from "./src/sdk.js";
+import { FxEvmClientScheme, FxEvmServerScheme, FxEvmFacilitatorScheme } from "sera-x402-fx";
 client.register("eip155:11155111", new FxEvmClientScheme({ wallet, sera, payWith: [USDC, XSGD] }));
 server.register(
   "eip155:11155111",
@@ -83,7 +120,7 @@ Wallet support and a Privy agent policy are in [`../x402/fx/WALLETS.md`](../x402
 ### Payer side
 
 ```ts
-import { createFxPayment } from "./src/client.js";
+import { createFxPayment } from "sera-x402-fx";
 const payment = await createFxPayment({ requirements, inputToken: USDC, wallet, sera });
 // send base64(JSON(payment)) in PAYMENT-SIGNATURE
 ```

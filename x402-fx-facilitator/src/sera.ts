@@ -84,8 +84,7 @@ export class SeraClient {
       // {detail: {success: false, error: "no_liquidity"}} (seen on testnet, 2026-12).
       const d = json?.detail;
       const code =
-        json?.error_code ??
-        (d && typeof d === "object" ? (d.error_code ?? d.error) : undefined);
+        json?.error_code ?? (d && typeof d === "object" ? (d.error_code ?? d.error) : undefined);
       const msg =
         d && typeof d === "object"
           ? String(d.message ?? d.error ?? res.statusText)

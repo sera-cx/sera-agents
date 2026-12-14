@@ -4,7 +4,7 @@
  * EIP-1271-capable wallet client).
  */
 import type { Account, WalletClient } from "viem";
-import { quoteExactOutput } from "./quote.js";
+import { type FxQuote, quoteExactOutput } from "./quote.js";
 import type { SeraClient } from "./sera.js";
 import {
   chainIdOf,
@@ -22,6 +22,11 @@ export async function createFxPayment(args: {
   wallet: WalletClient & { account: Account };
   sera: SeraClient;
   resource?: unknown;
+  /**
+   * Called with the quote before anything is signed. Show the cost to the user
+   * (or check it against a budget) and return false to cancel.
+   */
+  approve?: (quote: FxQuote, requirements: PaymentRequirements) => boolean | Promise<boolean>;
 }): Promise<PaymentPayload & { payload: FxPayload }> {
   const { requirements: r, wallet, sera } = args;
   const chainId = chainIdOf(r.network);
@@ -32,6 +37,20 @@ export async function createFxPayment(args: {
   const payer = wallet.account.address;
 
   const q = await quoteExactOutput(sera, { requirements: r, payer, inputToken: args.inputToken });
+  // Never sign an intent the API changed: it must pay payTo at least amount of asset,
+  // spend only the chosen token, and be taken by this wallet.
+  const i = q.intent;
+  const eq = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+  if (
+    !eq(i.taker, payer) ||
+    !eq(i.recipient, r.payTo) ||
+    !eq(i.outputToken, r.asset) ||
+    !eq(i.inputToken, args.inputToken) ||
+    BigInt(i.minOutputAmount) < BigInt(r.amount)
+  )
+    throw new Error("Sera quote does not match the payment requirements; refusing to sign");
+  if (args.approve && !(await args.approve(q, r)))
+    throw new PaymentDeclinedError("payment not approved");
   const signature = await wallet.signTypedData({
     account: wallet.account,
     domain: seraDomain(chainId, cfg.sera_address as `0x${string}`),
@@ -60,3 +79,5 @@ export async function createFxPayment(args: {
     payload: { quoteId: q.quoteId, intent: q.intent, signature, ...(permit ? { permit } : {}) },
   };
 }
+
+export class PaymentDeclinedError extends Error {}
