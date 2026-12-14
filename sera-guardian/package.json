@@ -1,0 +1,24 @@
+{
+  "name": "sera-guardian",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Spending guard for the Sera assistant: approval tiers, pre-authorised allowances with a cancel window, and the Privy policy that backs them. Includes the phase 0 proof script for a Privy signer paying through Sera on Sepolia.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "proof": "tsx scripts/privy-sepolia-proof.ts"
+  },
+  "dependencies": {
+    "@privy-io/node": "^0.43.0",
+    "viem": "^2.58.8"
+  },
+  "devDependencies": {
+    "tsx": "^4.0.0",
+    "typescript": "^5.4.0",
+    "vitest": "^4.1.9"
+  }
+}

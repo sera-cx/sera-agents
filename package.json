@@ -8,6 +8,7 @@
     "sera-agent",
     "x402-service",
     "x402-fx-facilitator",
+    "sera-guardian",
     "templates/chat-cli",
     "templates/web-chat",
     "templates/webhook-agent",

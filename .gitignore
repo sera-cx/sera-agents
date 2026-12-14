@@ -10,3 +10,6 @@ node_modules/
 .DS_Store
 dist/
 .tsbuildinfo
+
+# sera-guardian proof script state (holds testnet keys)
+.privy-proof.json

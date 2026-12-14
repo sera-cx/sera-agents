@@ -23,5 +23,7 @@
 
 # Anything that touches keys, payments, or the published security posture.
 /x402-service/          @douglasgan @dev-sera
+/x402-fx-facilitator/   @douglasgan @dev-sera
+/sera-guardian/         @douglasgan @dev-sera
 /SECURITY.md            @douglasgan @dev-sera
 /SECURITY-MODEL.md      @douglasgan @dev-sera
