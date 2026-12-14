@@ -36,38 +36,65 @@ agents.sera.cx/mcp stays the keyless, public tier for developers. This tier need
 | `book`            | not yet          | No                |
 | `cash_out`        | not yet          | No                |
 
-## Sign-in
+## Sign in with Sera
 
-This server is an OAuth protected resource:
+mcp.sera.cx is both the OAuth 2.1 authorization server and the protected resource.
 
-- It serves `/.well-known/oauth-protected-resource`.
-- It answers 401 with a `WWW-Authenticate` header that points clients there.
-- It accepts Privy access tokens for the Sera app: ES256, issuer `privy.io`, audience = app id.
+| Endpoint                                  | What it does                                                                                |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `/.well-known/oauth-protected-resource`   | Points MCP clients at the issuer                                                            |
+| `/.well-known/oauth-authorization-server` | Issuer metadata                                                                             |
+| `/.well-known/jwks.json`                  | Public key for access tokens                                                                |
+| `POST /register`                          | Dynamic client registration (public clients; https or loopback redirect URIs)               |
+| `GET /authorize`                          | Checks client, redirect URI, PKCE S256 and resource, then sends the browser to the Sera app |
+| `GET /authorize/request/:id`              | What the consent screen shows (CORS: the Sera app only)                                     |
+| `POST /authorize/decision`                | The user's choice, with their **Privy** token (never a token this server issued)            |
+| `POST /token`                             | Code + PKCE verifier → 1-hour ES256 access token and a rotating refresh token               |
+| `POST /revoke`                            | Revoke a refresh token                                                                      |
 
-The Sera app's assistant can call it today with the user's Privy token.
+The login and consent screen is `/connect` in the Sera app (sera-cx/sera-fx-app). The app already
+signs people in with Privy on an origin Privy trusts, so this service needs no Privy front-end code.
 
-**Not built yet: the "Sign in with Sera" authorization server.** Third-party clients need an OAuth
-2.1 server at `MCP_AUTH_SERVERS` (default `https://auth.sera.cx`). It needs dynamic client
-registration and PKCE. Its login page uses Privy, and it issues tokens this server accepts. That is
-the next piece before listing in any directory.
+Scopes: `sera.read` (balances, quotes, history, links) and `sera.pay` (payment tools). The Sera
+app's own assistant can also call /mcp directly with the user's Privy token, which gets both.
+
+Refresh tokens rotate on every use. If an old one is used again, every session for that app and
+user ends.
+
+Users who signed in with an external wallet (MetaMask, Coinbase) can read and approve in the app,
+but cannot have an allowance, because Sera's signer cannot sign for their wallet.
+
+Sanctions, KYT and KYA screening are not repeated here. Sera runs them on every transaction.
 
 ## Run locally
 
 ```bash
 export PRIVY_APP_ID=...
 export SERA_API_URL=https://api-testnet.sera.cx/api/v1
-export DEV_ACCOUNTS_FILE=./dev-accounts.json   # [{ "userId": "did:privy:...", "walletAddress": "0x...", "walletId": "...", "contacts": [{ "label": "Mum", "address": "0x..." }] }]
-npm run dev -w sera-account-mcp
+npm run dev -w sera-account-mcp     # no DATABASE_URL: in-memory PGlite, throwaway signing key
 ```
 
-Set `PRIVY_APP_SECRET` and `SERA_SIGNER_KEY` (the signer key quorum's P-256 key, base64 PKCS8) to
-turn on the executor that sends released tier 1 payments.
+## Deploy (mcp.sera.cx)
 
-## Before production
+On the agents.sera.cx host:
 
-- Postgres store for accounts, contacts, allowances, the ledger and pending actions. `main.ts`
-  refuses to start with the in-memory store when `NODE_ENV=production`.
-- The authorization server above.
-- Sanctions screening in `isFlagged` (the FX402 facilitator's Chainalysis oracle).
-- `SERA_SIGNER_KEY` in a KMS, used only by the executor process, not by the MCP front.
-- Caddy route for `mcp.sera.cx` → this service, with the same rate limits as agents.sera.cx.
+1. Point DNS for `mcp.sera.cx` at the host.
+2. Add to `.env`:
+   - `PRIVY_APP_ID` and `PRIVY_APP_SECRET`.
+   - `ACCOUNT_DB_PASSWORD`, a long random string.
+   - `MCP_SIGNING_KEY`, an ES256 PKCS8 PEM on one line with `\n` escapes. Generate it with
+     `openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 | awk 'NF {printf "%s\\n", $0}'`.
+   - Optional: `SERA_API_KEY`/`SERA_API_SECRET`.
+   - Optional: `SERA_SIGNER_KEY`, which turns on tier 1 payments.
+3. Run `git pull && docker compose --profile account up -d --build account-mcp account-db && docker compose up -d caddy`.
+
+The service and its Postgres only start with `--profile account`, so the existing
+`docker compose up -d` on that host is unchanged.
+
+Also deploy sera-fx-app with the `/connect` page, and check that `https://fx.sera.cx` is in the
+Privy app's allowed origins (it already is for the app).
+
+## Still to do
+
+- The Sera app's `/approve/:id` screen for pending actions, and the screen to set an allowance.
+- `SERA_SIGNER_KEY` in a KMS, used only by the executor process.

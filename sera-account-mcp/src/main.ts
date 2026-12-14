@@ -2,79 +2,124 @@
  * mcp.sera.cx entry point.
  *
  * Env:
- *   PRIVY_APP_ID                     required; tokens must be issued for this app
- *   MCP_RESOURCE_URL                 public URL of /mcp (default https://mcp.sera.cx/mcp)
- *   MCP_AUTH_SERVERS                 comma-separated OAuth issuers (default https://auth.sera.cx)
+ *   PRIVY_APP_ID                     required
+ *   PRIVY_APP_SECRET                 required for sign-in (looks up the user's wallet) and the executor
+ *   DATABASE_URL                     Postgres; required when NODE_ENV=production
+ *   MCP_ISSUER                       default https://mcp.sera.cx (the MCP endpoint is $MCP_ISSUER/mcp)
+ *   MCP_SIGNING_KEY                  PKCS8 PEM, ES256, signs access tokens; required in production
+ *   SERA_CONNECT_URL                 the Sera app's consent page, default https://fx.sera.cx/connect
  *   MCP_MODE                         full (default) or directory
  *   SERA_API_URL                     default https://api.sera.cx/api/v1
  *   SERA_API_KEY, SERA_API_SECRET    for balances and history
- *   SERA_APPROVE_URL, SERA_PAY_URL   app links (defaults https://app.sera.cx/approve, https://pay.sera.cx)
+ *   SERA_APPROVE_URL, SERA_PAY_URL   app links (defaults https://fx.sera.cx/approve, https://pay.sera.cx)
  *   STRONG_CONFIRM_ABOVE_MYR         default 5000
- *   PRIVY_APP_SECRET, SERA_SIGNER_KEY  enable the executor for tier 1 payments
- *   DEV_ACCOUNTS_FILE                JSON seed for the in-memory store (development only)
+ *   SERA_SIGNER_KEY                  enables the executor for tier 1 payments (base64 PKCS8 P-256)
  */
-import { randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { generateKeyPairSync, randomUUID } from "node:crypto";
 import { PrivyClient } from "@privy-io/node";
+import pg from "pg";
 import { makeVerifier } from "./auth.js";
-import type { Deps } from "./deps.js";
+import { fromPGlite, fromPgPool, migrate, type Sql } from "./db.js";
+import type { Account, Deps } from "./deps.js";
 import { releaseDue } from "./executor.js";
-import { MemoryStore } from "./memory-store.js";
+import { makeOAuth } from "./oauth.js";
+import { PgStore } from "./pg-store.js";
 import { PrivySeraExecutor } from "./privy-executor.js";
 import { SeraClient } from "./sera.js";
 import { createHttpServer } from "./server.js";
 
+const production = process.env.NODE_ENV === "production";
 function need(name: string) {
   const v = process.env[name];
   if (!v) throw new Error(`${name} is required`);
   return v;
 }
 
+async function database(): Promise<Sql> {
+  if (process.env.DATABASE_URL)
+    return fromPgPool(new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 10 }));
+  if (production) throw new Error("DATABASE_URL is required in production");
+  process.stdout.write(
+    "[sera-account-mcp] no DATABASE_URL: using an in-memory PGlite database (development only)\n",
+  );
+  const { PGlite } = await import("@electric-sql/pglite");
+  return fromPGlite(new PGlite());
+}
+
+function signingKey(): string {
+  if (process.env.MCP_SIGNING_KEY) return process.env.MCP_SIGNING_KEY.replace(/\\n/g, "\n");
+  if (production) throw new Error("MCP_SIGNING_KEY is required in production");
+  process.stdout.write(
+    "[sera-account-mcp] no MCP_SIGNING_KEY: using a throwaway key (development only)\n",
+  );
+  return generateKeyPairSync("ec", { namedCurve: "P-256" })
+    .privateKey.export({ type: "pkcs8", format: "pem" })
+    .toString();
+}
+
 const privyAppId = need("PRIVY_APP_ID");
+if (production) need("PRIVY_APP_SECRET");
+const privy = process.env.PRIVY_APP_SECRET
+  ? new PrivyClient({ appId: privyAppId, appSecret: process.env.PRIVY_APP_SECRET })
+  : undefined;
+const issuer = (process.env.MCP_ISSUER ?? "https://mcp.sera.cx").replace(/\/$/, "");
+const resource = `${issuer}/mcp`;
+const connectUrl = process.env.SERA_CONNECT_URL ?? "https://fx.sera.cx/connect";
+const mode = process.env.MCP_MODE === "directory" ? "directory" : "full";
+
+const sql = await database();
+await migrate(sql);
+const store = new PgStore(sql);
+const oauth = await makeOAuth({ issuer, resource, connectUrl, signingKeyPem: signingKey() }, sql);
+
 const auth = {
   privyAppId,
-  resourceUrl: process.env.MCP_RESOURCE_URL ?? "https://mcp.sera.cx/mcp",
-  authorizationServers: (process.env.MCP_AUTH_SERVERS ?? "https://auth.sera.cx")
-    .split(",")
-    .map((s) => s.trim()),
+  resourceUrl: resource,
+  authorizationServers: [issuer],
+  sera: { issuer, publicJwk: oauth.publicJwk },
 };
-const mode = process.env.MCP_MODE === "directory" ? "directory" : "full";
+const privyOnly = makeVerifier({
+  privyAppId,
+  resourceUrl: resource,
+  authorizationServers: [issuer],
+});
+
+/**
+ * The wallet the Sera app uses for this user: the Ethereum embedded wallet if
+ * there is one, otherwise their first linked Ethereum wallet (MetaMask etc.).
+ */
+async function resolveAccount(userId: string): Promise<Account | undefined> {
+  const known = await store.account(userId);
+  if (known) return known;
+  if (!privy) throw new Error("PRIVY_APP_SECRET is required to look up wallets");
+  const user = await privy.users()._get(userId);
+  type W = {
+    type?: string;
+    connector_type?: string;
+    chain_type?: string;
+    id?: string | null;
+    address?: string;
+    wallet_index?: number;
+  };
+  const eth = (user.linked_accounts as W[]).filter(
+    (a) => a.type === "wallet" && a.chain_type === "ethereum" && a.address,
+  );
+  const embedded = eth
+    .filter((a) => a.connector_type === "embedded" && a.id)
+    .sort((a, b) => (a.wallet_index ?? 0) - (b.wallet_index ?? 0))[0];
+  const w = embedded ?? eth[0];
+  if (!w?.address) return undefined;
+  const acct: Account = { userId, walletAddress: w.address, walletId: embedded?.id ?? undefined };
+  await store.upsertAccount(acct);
+  return acct;
+}
+
 const sera = new SeraClient(
   process.env.SERA_API_URL ?? "https://api.sera.cx/api/v1",
   process.env.SERA_API_KEY && process.env.SERA_API_SECRET
     ? { key: process.env.SERA_API_KEY, secret: process.env.SERA_API_SECRET }
     : undefined,
 );
-
-// Postgres-backed store is the next step. The in-memory store loses queued
-// payments on restart, so it is for development only.
-if (process.env.NODE_ENV === "production")
-  throw new Error("The in-memory store is for development only");
-const store = new MemoryStore();
-if (process.env.DEV_ACCOUNTS_FILE) {
-  const seed = JSON.parse(readFileSync(process.env.DEV_ACCOUNTS_FILE, "utf8")) as Array<{
-    userId: string;
-    walletAddress: string;
-    walletId: string;
-    contacts?: Array<{ label: string; address: string }>;
-  }>;
-  for (const s of seed) {
-    store.accounts.set(s.userId, {
-      userId: s.userId,
-      walletAddress: s.walletAddress,
-      walletId: s.walletId,
-    });
-    store.contactLists.set(
-      s.userId,
-      (s.contacts ?? []).map((c) => ({
-        id: randomUUID(),
-        label: c.label,
-        address: c.address,
-        addedAt: 0,
-      })),
-    );
-  }
-}
 
 const deps: Deps = {
   store,
@@ -94,31 +139,45 @@ const deps: Deps = {
     return BigInt(q.route_params.minOutputAmount) / 10n ** BigInt(Math.max(0, myrt.decimals - 2));
   },
   strongConfirmAbove: BigInt(Number(process.env.STRONG_CONFIRM_ABOVE_MYR ?? 5000) * 100),
-  approveUrl: process.env.SERA_APPROVE_URL ?? "https://app.sera.cx/approve",
+  approveUrl: process.env.SERA_APPROVE_URL ?? "https://fx.sera.cx/approve",
   payUrl: process.env.SERA_PAY_URL ?? "https://pay.sera.cx",
   now: () => Date.now(),
   newId: () => randomUUID(),
-  // Wire the Chainalysis sanctions oracle here, as the FX402 facilitator does.
-  isFlagged: async () => false,
 };
 
-const server = createHttpServer({ auth, verify: makeVerifier(auth), deps, mode });
+const server = createHttpServer({
+  auth,
+  verify: makeVerifier(auth),
+  deps,
+  mode,
+  oauth: {
+    server: oauth,
+    verifyPrivy: privyOnly,
+    connectOrigin: new URL(connectUrl).origin,
+    resolveAccount,
+  },
+});
 const port = Number(process.env.PORT ?? 8788);
 server.listen(port, process.env.HOST ?? "0.0.0.0", () => {
-  process.stdout.write(`[sera-account-mcp] listening on ${port} (mode=${mode})\n`);
+  process.stdout.write(
+    `[sera-account-mcp] listening on ${port} (mode=${mode}, issuer=${issuer})\n`,
+  );
 });
 
-if (process.env.PRIVY_APP_SECRET && process.env.SERA_SIGNER_KEY) {
-  const exec = new PrivySeraExecutor(
-    new PrivyClient({ appId: privyAppId, appSecret: process.env.PRIVY_APP_SECRET }),
-    sera,
-    process.env.SERA_SIGNER_KEY,
-  );
+if (privy && process.env.SERA_SIGNER_KEY) {
+  const exec = new PrivySeraExecutor(privy, sera, process.env.SERA_SIGNER_KEY);
+  let running = false;
   setInterval(async () => {
-    for (const r of await releaseDue(store, exec, Date.now())) {
-      process.stdout.write(
-        `[sera-account-mcp] payment ${r.id} ${r.ok ? `sent ${r.ref}` : `failed: ${r.error}`}\n`,
-      );
+    if (running) return;
+    running = true;
+    try {
+      for (const r of await releaseDue(store, exec, Date.now())) {
+        process.stdout.write(
+          `[sera-account-mcp] payment ${r.id} ${r.ok ? `sent ${r.ref}` : `failed: ${r.error}`}\n`,
+        );
+      }
+    } finally {
+      running = false;
     }
   }, 15_000).unref();
 }

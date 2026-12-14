@@ -1,7 +1,7 @@
 /** Executes released tier 1 payments with Sera's Privy signer. */
 import type { PrivyClient } from "@privy-io/node";
 import { intentTypedDataForPrivy } from "sera-guardian";
-import type { QueuedPayment } from "./deps.js";
+import type { Payment } from "./deps.js";
 import type { PaymentExecutor } from "./executor.js";
 import type { SeraClient } from "./sera.js";
 
@@ -13,7 +13,7 @@ export class PrivySeraExecutor implements PaymentExecutor {
     private readonly signerKey: string,
   ) {}
 
-  async execute(p: QueuedPayment, walletId: string, walletAddress: string): Promise<string> {
+  async execute(p: Payment, walletId: string, walletAddress: string): Promise<string> {
     if (p.fromToken.toLowerCase() === p.toToken.toLowerCase()) {
       // Same-token sends are ERC-20 transfers, which need ETH for gas. Until
       // Sera offers gasless transfers, they go through the app for approval.

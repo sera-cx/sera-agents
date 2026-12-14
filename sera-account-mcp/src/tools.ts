@@ -194,7 +194,6 @@ export const TOOLS: ToolDef[] = [
       const d = evaluate(
         { kind: "admin", change: "recipients" },
         {
-          ledger: deps.store.ledger,
           limits: { strongConfirmAbove: deps.strongConfirmAbove },
           now: deps.now(),
         },
@@ -223,61 +222,56 @@ export const TOOLS: ToolDef[] = [
       const raw = toRaw(a.amount, t.decimals);
       if (raw <= 0n) throw new ToolError("amount must be more than zero");
       const who = await payee(p, a.to, deps);
-      const [allowance, value, flagged] = await Promise.all([
+      const [allowance, value] = await Promise.all([
         deps.store.allowance(p.userId),
         deps.valueInRef(t, raw, acct.walletAddress),
-        deps.isFlagged(who.address),
       ]);
-      const now = deps.now();
-      const d = evaluate(
-        {
-          kind: "payment",
-          wallet: acct.walletAddress,
-          token: t.address,
-          recipient: who.address,
-          amount: value,
-          recipientFlagged: flagged,
-        },
-        {
-          allowance,
-          ledger: deps.store.ledger,
-          limits: { strongConfirmAbove: deps.strongConfirmAbove },
-          now,
-        },
-      );
+      const receive = a.receive_as ? await token(a.receive_as, deps) : t;
       const details = {
         to: who.address,
         label: who.label,
         amount: a.amount,
         token: t.symbol,
-        receive_as: a.receive_as ?? t.symbol,
+        receive_as: receive.symbol,
         value_ref: value.toString(),
       };
-      if (d.action === "deny") throw new ToolError(`Sera won't send this: ${d.reasons.join("; ")}`);
-      if (d.action === "auto" && allowance && d.cancellableUntil) {
+      const now = deps.now();
+      // Sanctions, KYT and KYA screening run at Sera on every transaction, so they are not repeated here.
+      const queued = await deps.store.withPaymentLock(p.userId, async (ledger) => {
+        const committed = allowance ? await ledger.committedThisMonth(allowance, now) : 0n;
+        const d = evaluate(
+          {
+            kind: "payment",
+            wallet: acct.walletAddress,
+            token: t.address,
+            recipient: who.address,
+            amount: value,
+          },
+          { allowance, committed, limits: { strongConfirmAbove: deps.strongConfirmAbove }, now },
+        );
+        if (d.action !== "auto" || !allowance || !d.cancellableUntil) return { d, id: undefined };
         const id = deps.newId();
-        const receive = a.receive_as ? await token(a.receive_as, deps) : t;
-        await deps.store.savePayment({
+        await ledger.queue({
           id,
           userId: p.userId,
-          fromToken: t.address,
-          amountRaw: raw.toString(),
-          toToken: receive.address,
-          recipient: who.address,
-        });
-        deps.store.ledger.queue({
-          id,
           allowanceId: allowance.id,
-          amount: value,
+          amountRef: value,
+          fromToken: t.address,
+          toToken: receive.address,
+          amountRaw: raw.toString(),
           recipient: who.address,
-          token: t.address,
           createdAt: now,
           releaseAt: d.cancellableUntil,
         });
+        return { d, id };
+      });
+      const d = queued.d;
+      if (d.action === "deny") throw new ToolError(`Sera won't send this: ${d.reasons.join("; ")}`);
+      if (queued.id && d.cancellableUntil) {
         return {
           status: "queued",
           tier: 1,
-          payment_id: id,
+          payment_id: queued.id,
           cancellable_until: new Date(d.cancellableUntil).toISOString(),
           ...details,
         };
@@ -293,14 +287,12 @@ export const TOOLS: ToolDef[] = [
     readOnly: false,
     shape: { payment_id: z.string().min(1) },
     async run(p, a: { payment_id: string }, deps) {
-      const allowance = await deps.store.allowance(p.userId);
-      const e = deps.store.ledger.get(a.payment_id);
-      if (!e || !allowance || e.allowanceId !== allowance.id)
-        throw new ToolError("no such payment");
-      const ok = deps.store.ledger.cancel(a.payment_id, deps.now());
+      const ok = await deps.store.ledger.cancel(a.payment_id, p.userId, deps.now());
       return {
         cancelled: ok,
-        ...(ok ? {} : { message: "Too late to cancel: it has already gone or was not queued." }),
+        ...(ok
+          ? {}
+          : { message: "Not cancelled: it has already gone, was not queued, or is not yours." }),
       };
     },
   },
@@ -322,7 +314,6 @@ export const TOOLS: ToolDef[] = [
       const d = evaluate(
         { kind: "admin", change: "allowance" },
         {
-          ledger: deps.store.ledger,
           limits: { strongConfirmAbove: deps.strongConfirmAbove },
           now: deps.now(),
         },

@@ -1,15 +1,20 @@
 /**
  * What the tools need from the outside world, as interfaces, so the server can
- * be tested with fakes and production can swap in Postgres and real clients.
+ * be tested against PGlite and fakes, and run against Postgres in production.
  */
-import type { Allowance, AllowanceLedger } from "sera-guardian";
+import type { Allowance } from "sera-guardian";
 
 export interface Account {
   userId: string;
   /** The user's Sera app wallet (Privy embedded wallet). */
   walletAddress: string;
-  /** Privy wallet id, used by the executor to sign released tier 1 payments. */
-  walletId: string;
+  /**
+   * Privy wallet id of the embedded wallet, used by the executor to sign
+   * released tier 1 payments. Absent for users who signed in with an external
+   * wallet (MetaMask, Coinbase): they can read and approve in the app, but
+   * cannot have an allowance, because Sera's signer cannot sign for them.
+   */
+  walletId?: string;
 }
 
 export interface Contact {
@@ -29,24 +34,50 @@ export interface PendingAction {
   createdAt: number;
 }
 
-/** What the executor needs to make a queued tier 1 payment. */
-export interface QueuedPayment {
+/** A tier 1 payment, from queueing to release. */
+export interface Payment {
   id: string;
   userId: string;
+  allowanceId: string;
+  /** Value in reference minor units (MYR sen), counted against the budget. */
+  amountRef: bigint;
   fromToken: string;
-  amountRaw: string;
   toToken: string;
+  amountRaw: string;
   recipient: string;
+  createdAt: number;
+  releaseAt: number;
+}
+
+export type PaymentStatus = "queued" | "sending" | "released" | "cancelled" | "failed";
+
+export interface PaymentLedger {
+  /** Queued, sending and released payments this calendar month. */
+  committedThisMonth(allowance: Allowance, now: number): Promise<bigint>;
+  /** Throws if the id exists, so a retry cannot pay twice. */
+  queue(p: Payment): Promise<void>;
+  /** The user's own payment, still in its window. */
+  cancel(id: string, userId: string, now: number): Promise<boolean>;
+  due(now: number, limit?: number): Promise<Payment[]>;
+  /** Atomically move queued → sending. False if another worker got it, or it was cancelled. */
+  claim(id: string): Promise<boolean>;
+  markReleased(id: string, ref: string): Promise<void>;
+  markFailed(id: string, error: string): Promise<void>;
+  status(id: string): Promise<PaymentStatus | undefined>;
 }
 
 export interface AccountStore {
   account(userId: string): Promise<Account | undefined>;
+  upsertAccount(a: Account): Promise<void>;
   allowance(userId: string): Promise<Allowance | undefined>;
   contacts(userId: string): Promise<Contact[]>;
   savePending(a: PendingAction): Promise<void>;
-  savePayment(p: QueuedPayment): Promise<void>;
-  payment(id: string): Promise<QueuedPayment | undefined>;
-  ledger: AllowanceLedger;
+  ledger: PaymentLedger;
+  /**
+   * Run `fn` with the user's allowance locked, so two concurrent payments
+   * cannot both pass the monthly budget check.
+   */
+  withPaymentLock<T>(userId: string, fn: (ledger: PaymentLedger) => Promise<T>): Promise<T>;
 }
 
 export interface SeraToken {
@@ -77,7 +108,7 @@ export interface Deps {
   sera: SeraReads;
   /** Value of `amountRaw` of `token` in the reference currency's minor units (MYR sen). */
   valueInRef(token: SeraToken, amountRaw: bigint, owner: string): Promise<bigint>;
-  /** Strong-confirmation threshold and other Guardian limits. */
+  /** Strong-confirmation threshold, reference minor units. */
   strongConfirmAbove: bigint;
   /** Base URL of the Sera app's approval screen, e.g. https://app.sera.cx/approve */
   approveUrl: string;
@@ -85,6 +116,4 @@ export interface Deps {
   payUrl: string;
   now(): number;
   newId(): string;
-  /** Screening hook; true means the address must not be paid. */
-  isFlagged(address: string): Promise<boolean>;
 }

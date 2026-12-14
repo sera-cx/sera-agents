@@ -77,3 +77,50 @@ agents.sera.cx {
 		reverse_proxy static:80
 	}
 }
+
+# mcp.sera.cx — signed-in MCP and "Sign in with Sera" (sera-account-mcp).
+# Runs only with `docker compose --profile account up -d`. Until then this
+# site answers 502. DNS for mcp.sera.cx must point at this host for the
+# certificate to issue.
+mcp.sera.cx {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		Content-Security-Policy "default-src 'none'; frame-ancestors 'none'"
+		-Server
+	}
+
+	# Sign-in endpoints get a tighter brake than tool calls.
+	@auth path /register /token /revoke /authorize /authorize/*
+	handle @auth {
+		rate_limit {
+			zone mcp_auth {
+				key    {remote_host}
+				events 30
+				window 1m
+			}
+		}
+		reverse_proxy account-mcp:8788 {
+			header_up X-Forwarded-For {remote_host}
+		}
+	}
+
+	handle {
+		rate_limit {
+			zone mcp_api {
+				key    {remote_host}
+				events 120
+				window 1m
+			}
+		}
+		# flush_interval -1 streams MCP responses (Streamable HTTP / SSE) without buffering.
+		reverse_proxy account-mcp:8788 {
+			header_up X-Forwarded-For {remote_host}
+			flush_interval -1
+		}
+	}
+}

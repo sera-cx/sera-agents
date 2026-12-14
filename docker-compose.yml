@@ -82,6 +82,86 @@ services:
         max-size: "10m"
         max-file: "3"
 
+  # mcp.sera.cx: signed-in MCP + "Sign in with Sera". Opt-in profile, so a plain
+  # `docker compose up -d` on the agents.sera.cx host does not start it until its
+  # secrets are set. Start with: docker compose --profile account up -d
+  # Needs in .env: PRIVY_APP_ID, PRIVY_APP_SECRET, MCP_SIGNING_KEY (ES256 PKCS8
+  # PEM, \n-escaped), ACCOUNT_DB_PASSWORD. Optional: SERA_API_KEY/SECRET,
+  # SERA_SIGNER_KEY (turns on tier 1 payments), MCP_MODE=directory.
+  account-mcp:
+    profiles: ["account"]
+    build:
+      context: .
+      dockerfile: sera-account-mcp/Dockerfile
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp
+    expose:
+      - "8788"
+    networks:
+      - edge
+      - account_db
+    environment:
+      PORT: "8788"
+      HOST: "0.0.0.0"
+      MCP_ISSUER: https://mcp.sera.cx
+      MCP_MODE: ${MCP_MODE:-full}
+      PRIVY_APP_ID: ${PRIVY_APP_ID:-}
+      PRIVY_APP_SECRET: ${PRIVY_APP_SECRET:-}
+      MCP_SIGNING_KEY: ${MCP_SIGNING_KEY:-}
+      DATABASE_URL: postgres://sera:${ACCOUNT_DB_PASSWORD:-}@account-db:5432/sera
+      SERA_CONNECT_URL: ${SERA_CONNECT_URL:-https://fx.sera.cx/connect}
+      SERA_APPROVE_URL: ${SERA_APPROVE_URL:-https://fx.sera.cx/approve}
+      SERA_API_URL: ${SERA_API_URL:-https://api.sera.cx/api/v1}
+      SERA_API_KEY: ${SERA_API_KEY:-}
+      SERA_API_SECRET: ${SERA_API_SECRET:-}
+      SERA_SIGNER_KEY: ${SERA_SIGNER_KEY:-}
+    depends_on:
+      account-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O-", "http://127.0.0.1:8788/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # Postgres for account-mcp only, on its own internal network (no host port).
+  account-db:
+    profiles: ["account"]
+    image: postgres:16-alpine
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      POSTGRES_USER: sera
+      POSTGRES_DB: sera
+      POSTGRES_PASSWORD: ${ACCOUNT_DB_PASSWORD:-}
+    volumes:
+      - account_db_data:/var/lib/postgresql/data
+    networks:
+      - account_db
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sera -d sera"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
   # Public ingress. Terminates TLS (automatic Let's Encrypt) and reverse-proxies
   # to gateway/static over the internal `edge` network. Built from
   # deploy/Dockerfile.caddy so it includes the caddy-ratelimit plugin that the
@@ -124,7 +204,11 @@ services:
 networks:
   edge:
     driver: bridge
+  account_db:
+    driver: bridge
+    internal: true
 
 volumes:
   caddy_data:
   caddy_config:
+  account_db_data:

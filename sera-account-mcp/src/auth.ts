@@ -4,14 +4,22 @@
  * This server is an OAuth 2.1 protected resource, as the MCP authorization spec
  * requires. It accepts a bearer token, verifies it, and maps it to a Sera user.
  *
- * Accepted tokens: Privy access tokens for the Sera app (ES256 JWT, issuer
- * "privy.io", audience = the Privy app id, subject = the user's Privy DID). The
- * Sera app's own assistant already holds one. Third-party MCP clients (Claude,
- * ChatGPT, Cursor) get one through the "Sign in with Sera" authorization server
- * listed in the protected resource metadata. That server is a thin OAuth front
- * for Privy login and is not part of this package yet.
+ * Accepted tokens:
+ *   - Access tokens from "Sign in with Sera" (src/oauth.ts): ES256, issued by
+ *     this server, audience = the /mcp resource. Third-party clients use these.
+ *   - Privy access tokens for the Sera app (ES256, issuer "privy.io",
+ *     audience = the Privy app id). The Sera app's own assistant uses these and
+ *     gets both scopes.
+ * The subject is always the user's Privy DID.
  */
-import { createRemoteJWKSet, type JWTVerifyGetKey, jwtVerify } from "jose";
+import {
+  createLocalJWKSet,
+  createRemoteJWKSet,
+  decodeJwt,
+  type JWK,
+  type JWTVerifyGetKey,
+  jwtVerify,
+} from "jose";
 
 export interface AuthConfig {
   privyAppId: string;
@@ -21,13 +29,16 @@ export interface AuthConfig {
   keySet?: JWTVerifyGetKey;
   /** Public URL of this resource, e.g. https://mcp.sera.cx/mcp */
   resourceUrl: string;
-  /** OAuth authorization servers MCP clients should use, e.g. https://auth.sera.cx */
+  /** OAuth authorization servers MCP clients should use, e.g. https://mcp.sera.cx */
   authorizationServers: string[];
+  /** Our own issuer and public key, for "Sign in with Sera" tokens. */
+  sera?: { issuer: string; publicJwk: JWK };
 }
 
 export interface Principal {
   userId: string;
-  sessionId?: string;
+  scopes: string[];
+  clientId?: string;
 }
 
 export class AuthError extends Error {}
@@ -39,10 +50,33 @@ export function makeVerifier(cfg: AuthConfig) {
       new URL(cfg.jwksUrl ?? `https://auth.privy.io/api/v1/apps/${cfg.privyAppId}/jwks.json`),
     );
 
+  const seraKeys = cfg.sera ? createLocalJWKSet({ keys: [cfg.sera.publicJwk] }) : undefined;
+
   return async function verify(authorization: string | undefined): Promise<Principal> {
     if (!authorization?.startsWith("Bearer ")) throw new AuthError("missing bearer token");
     const token = authorization.slice("Bearer ".length).trim();
+    let iss: unknown;
     try {
+      iss = decodeJwt(token).iss;
+    } catch {
+      throw new AuthError("invalid token");
+    }
+    try {
+      if (cfg.sera && seraKeys && iss === cfg.sera.issuer) {
+        const { payload } = await jwtVerify(token, seraKeys, {
+          issuer: cfg.sera.issuer,
+          audience: cfg.resourceUrl,
+          algorithms: ["ES256"],
+          typ: "at+jwt",
+        });
+        if (typeof payload.sub !== "string" || !payload.sub)
+          throw new AuthError("token has no subject");
+        return {
+          userId: payload.sub,
+          scopes: typeof payload.scope === "string" ? payload.scope.split(" ") : [],
+          clientId: typeof payload.client_id === "string" ? payload.client_id : undefined,
+        };
+      }
       const { payload } = await jwtVerify(token, keys, {
         issuer: "privy.io",
         audience: cfg.privyAppId,
@@ -50,10 +84,7 @@ export function makeVerifier(cfg: AuthConfig) {
       });
       if (typeof payload.sub !== "string" || !payload.sub)
         throw new AuthError("token has no subject");
-      return {
-        userId: payload.sub,
-        sessionId: typeof payload.sid === "string" ? payload.sid : undefined,
-      };
+      return { userId: payload.sub, scopes: ["sera.read", "sera.pay"] };
     } catch (e) {
       if (e instanceof AuthError) throw e;
       throw new AuthError("invalid token");

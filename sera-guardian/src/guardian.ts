@@ -209,10 +209,19 @@ export class AllowanceLedger {
 
 // ---- Decision -----------------------------------------------------------------
 
-export function evaluate(
-  req: Request,
-  ctx: { allowance?: Allowance; ledger: AllowanceLedger; limits: GuardianLimits; now: number },
-): Decision {
+export interface EvaluateContext {
+  allowance?: Allowance;
+  /**
+   * Committed spend this month for the allowance. Pass this when the ledger
+   * lives in a database; otherwise pass `ledger` and it is computed.
+   */
+  committed?: bigint;
+  ledger?: AllowanceLedger;
+  limits: GuardianLimits;
+  now: number;
+}
+
+export function evaluate(req: Request, ctx: EvaluateContext): Decision {
   if (req.kind === "read") return { tier: 0, action: "auto", reasons: ["read only"] };
 
   if (req.kind === "admin") {
@@ -252,7 +261,7 @@ export function evaluate(
 /** Why a payment is outside the allowance. Empty means it fits. */
 function allowanceMisses(
   req: Extract<Request, { kind: "payment" }>,
-  ctx: { allowance?: Allowance; ledger: AllowanceLedger; now: number },
+  ctx: EvaluateContext,
 ): string[] {
   const a = ctx.allowance;
   if (!a) return ["no allowance"];
@@ -269,7 +278,10 @@ function allowanceMisses(
   }
 
   if (req.amount > a.perPaymentCap) out.push("amount is above the per-payment cap");
-  const committed = ctx.ledger.committedThisMonth(a, ctx.now);
+  const committed = ctx.committed ?? ctx.ledger?.committedThisMonth(a, ctx.now);
+  // Never assume nothing was spent: that would let the budget be skipped.
+  if (committed === undefined)
+    throw new Error("evaluate needs `committed` or `ledger` for a payment");
   if (committed + req.amount > a.monthlyBudget) out.push("would exceed this month's budget");
   return out;
 }
