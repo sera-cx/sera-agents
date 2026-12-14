@@ -1,0 +1,10 @@
+{
+  "name": "sera",
+  "version": "0.1.0",
+  "description": "Sera stablecoin FX: live rates, corridors, quotes and unsigned settlement intents across USDC, USDT, XSGD, MYRT, EURC and more. Read and quote only; never moves funds.",
+  "mcpServers": {
+    "sera": {
+      "httpUrl": "https://agents.sera.cx/mcp"
+    }
+  }
+}

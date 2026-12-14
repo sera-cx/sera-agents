@@ -1,0 +1,13 @@
+{
+  "name": "sera",
+  "displayName": "Sera FX",
+  "version": "0.1.0",
+  "description": "Live stablecoin FX rates, corridors, quotes and unsigned settlement intents from Sera. Keyless, read and quote only; never signs or moves funds.",
+  "author": { "name": "Sera", "url": "https://sera.cx" },
+  "homepage": "https://agents.sera.cx",
+  "repository": "https://github.com/sera-cx/sera-agents",
+  "license": "SEE LICENSE IN LICENSE",
+  "logo": "favicon-512.png",
+  "keywords": ["stablecoin", "fx", "payments", "mcp", "usdc", "remittance"],
+  "mcpServers": "./integrations/cursor/mcp.json"
+}
