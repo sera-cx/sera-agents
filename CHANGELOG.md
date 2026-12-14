@@ -5,7 +5,7 @@ All notable changes to `sera-agents` are documented in this file.
 ## [Unreleased]
 
 ### Added — FX402 follow-ups
-- `x402-fx-facilitator` v0.3.0: sanctions screening of payer and `payTo` (`fx_address_blocked`; Chainalysis Sanctions Oracle required on mainnet, optional `FX_DENYLIST_FILE`); EIP-6492 signatures rejected as `invalid_fx_evm_undeployed_wallet`; `@x402/core` adapters `FxEvmClientScheme`, `FxEvmServerScheme` (authorization + upfront), `FxEvmFacilitatorScheme`; settle details moved to `extra.fx`. 44 tests.
+- `x402-fx-facilitator` v0.3.0: sanctions screening of payer and `payTo` (`fx_address_blocked`; Chainalysis Sanctions Oracle required on mainnet, optional `FX_DENYLIST_FILE`); EIP-6492 signatures rejected as `invalid_fx_evm_undeployed_wallet`; `@x402/core` adapters `FxEvmClientScheme`, `FxEvmServerScheme` (authorization + upfront), `FxEvmFacilitatorScheme`; settle details moved to `extra.fx`; Sera accepting the intent counts as settled (`transaction` = tx hash or `sera:trade:<id>`), no `/fills` lookup or `SERA_API_KEY`. 45 tests.
 - `examples/fx402-seller`: paid endpoint priced in the seller's token, plus a buyer script.
 - `x402/fx/WALLETS.md`: wallet support matrix and a Privy policy for agent payments.
 - Spec: when to use `upfront`, sanctions screening, new error codes.

@@ -291,27 +291,15 @@ export class FxFacilitator {
       };
     }
 
-    let tx = res.tx_hash ?? res.transaction_hash;
-    if (!tx && res.trade_id) {
-      for (let k = 0; k < 10 && !tx; k++) {
-        tx = await backend.sera.findTradeTx(res.trade_id, payer).catch(() => undefined);
-        if (!tx) await new Promise((s) => setTimeout(s, 1500));
-      }
-    }
-    if (!tx) {
-      // Swap accepted by Sera, tx not observable yet (core spec §9 settlement_pending).
-      return {
-        success: false,
-        errorReason: "settlement_pending",
-        payer,
-        transaction: "",
-        network: r.network,
-        extra: { fx: { ...fxInfo, tradeId: res.trade_id } },
-      };
-    }
+    // Sera accepting the signed intent is settlement: Sera executes it on-chain
+    // within the signed bounds. A tx hash is reported when Sera returns one;
+    // otherwise the trade id stands in for it.
+    const hash = res.tx_hash ?? res.transaction_hash;
+    const isHash = typeof hash === "string" && /^0x[0-9a-fA-F]{64}$/.test(hash);
+    const tx = isHash ? hash : `sera:trade:${res.trade_id ?? fx.quoteId}`;
 
     let delivered: bigint | undefined;
-    if (backend.chain) {
+    if (backend.chain && isHash) {
       const got = await backend.chain.deliveredTo(tx, r.asset, r.payTo).catch(() => null);
       if (got == null || got < BigInt(r.amount)) {
         return {

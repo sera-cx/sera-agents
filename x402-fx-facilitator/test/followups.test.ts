@@ -105,3 +105,15 @@ describe("@x402/core SDK adapters", () => {
     expect(s.paymentFlows["sera-intent"].supported).toContain("upfront");
   });
 });
+
+describe("settlement at the Sera level", () => {
+  it("treats Sera's acceptance as settled and uses the trade id when no tx hash is returned", async () => {
+    const { sera, calls } = fakeSera({
+      swap: () => Response.json({ success: true, trade_id: "t-9" }),
+    });
+    const f = new FxFacilitator({ networks: [{ network: NETWORK, sera }], now: () => NOW });
+    const r = await f.settle(await request());
+    expect(r).toMatchObject({ success: true, transaction: "sera:trade:t-9", amount: "10035000" });
+    expect(calls.filter((c) => c.path === "/swap")).toHaveLength(1);
+  });
+});

@@ -134,19 +134,6 @@ export class SeraClient {
   }): Promise<SeraSwapResult> {
     return this.call("POST", "/swap", req);
   }
-
-  /** Best-effort lookup of the on-chain tx for a trade. Needs an API key. */
-  async findTradeTx(tradeId: string, owner: string): Promise<string | undefined> {
-    if (!this.opts.apiKey) return undefined;
-    const q = new URLSearchParams({ trade_id: tradeId, owner_address: owner.toLowerCase() });
-    const r = await this.call<any>("GET", `/fills?${q}`, undefined, true);
-    const rows: any[] = Array.isArray(r) ? r : (r?.fills ?? r?.items ?? []);
-    for (const row of rows) {
-      const h = row?.tx_hash ?? row?.transaction_hash;
-      if (typeof h === "string" && /^0x[0-9a-fA-F]{64}$/.test(h)) return h;
-    }
-    return undefined;
-  }
 }
 
 /** Map Sera error codes to x402 `fx` error reasons (scheme_fx_evm.md §1.6). */

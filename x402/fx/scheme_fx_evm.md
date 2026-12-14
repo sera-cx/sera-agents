@@ -195,11 +195,12 @@ same signature against its own stored copy of the intent at settlement, so a pay
 3. Map venue errors: `QUOTE_STALE` and `INTENT_DEADLINE_EXPIRED` → `fx_quote_expired`;
    `SLIPPAGE_EXCEEDED` and `NO_LIQUIDITY` → `fx_no_liquidity`; `INSUFFICIENT_EQUITY` and
    `ALLOWANCE_INSUFFICIENT` → `insufficient_funds`.
-4. Obtain the settlement transaction hash. If the facilitator has chain access it SHOULD read the
-   receipt and confirm it contains ERC-20 `Transfer` logs of `asset` to `payTo` summing to at
-   least `amount`. If that check fails, settlement MUST be reported as failed.
-5. If the swap was accepted but its transaction cannot yet be observed, the facilitator MAY
-   return `settlement_pending` with the venue's trade id, as the core spec allows.
+4. Sera accepting the intent (`success: true`) is settlement: Sera executes it on-chain within
+   the signed bounds. `transaction` is the transaction hash when Sera returns one, otherwise
+   `sera:trade:<trade_id>`.
+5. Optionally, when a transaction hash is available and the facilitator has chain access, it MAY
+   read the receipt and confirm ERC-20 `Transfer` logs of `asset` to `payTo` summing to at least
+   `amount`, and report failure if they don't.
 
 **Example `SettlementResponse`:**
 

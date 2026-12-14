@@ -28,7 +28,7 @@ const env = (k: string) => {
 
 const API = process.env.SERA_API_11155111 ?? "https://api-testnet.sera.cx/api/v1";
 const rpc = process.env.RPC_URL_11155111;
-const sera = new SeraClient(API, { apiKey: process.env.SERA_API_KEY });
+const sera = new SeraClient(API);
 const cfg = await sera.getConfig();
 if (cfg.chain_id !== 11155111)
   throw new Error(`Sera API at ${API} is chain ${cfg.chain_id}, not Sepolia`);

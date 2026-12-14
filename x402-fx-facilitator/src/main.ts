@@ -4,7 +4,6 @@
  *                      also needs FX_MAINNET_ACK=true.
  *   SERA_API_<chainId> override Sera API base per chain (defaults below)
  *   RPC_URL_<chainId>  optional RPC; enables EIP-1271, balance and delivery checks
- *   SERA_API_KEY       optional "key:secret", used only to look up settlement tx hashes
  *   FX_SETTLE_TOKEN    optional bearer required on POST /settle
  *   FX_QUOTE_TOKEN     optional bearer required on POST /fx/quote
  *   FX_QUOTE_PER_MINUTE per-IP limit on /fx/quote, default 30
@@ -55,7 +54,7 @@ const backends: NetworkBackend[] = networks.map((network) => {
   }
   return {
     network,
-    sera: new SeraClient(api, { apiKey: process.env.SERA_API_KEY }),
+    sera: new SeraClient(api),
     chain,
     screen: screens.length ? allOf(...screens) : undefined,
   };
