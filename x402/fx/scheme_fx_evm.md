@@ -168,7 +168,8 @@ The facilitator MUST run these checks, in this order, and MUST NOT write any sta
 6. If `extra.acceptedAssets` is set, `intent.inputToken` is in it. Else `invalid_fx_evm_input_not_accepted`.
 7. `intent.initialDepositAmount <= intent.maxInputAmount`.
 8. `now < intent.deadline <= now + maxTimeoutSeconds + 30` (30 s clock skew). Else `invalid_fx_evm_deadline`.
-9. The signature recovers to `intent.taker` under the domain above, using `extra.sera` as
+9. The signature is not EIP-6492 wrapped (ends in the `0x6492…6492` magic suffix). Else
+   `invalid_fx_evm_undeployed_wallet`. Then the signature recovers to `intent.taker` under the domain above, using `extra.sera` as
    `verifyingContract` and the chain id from `network`. Smart-contract wallets are checked with
    EIP-1271. Else `invalid_fx_evm_signature`.
 10. `intent.maxInputAmount` is at least the venue's minimum trade size for `inputToken`
@@ -178,6 +179,9 @@ The facilitator MUST run these checks, in this order, and MUST NOT write any sta
     `initialDepositAmount`; with `0`, the payer's Sera vault balance is at least
     `maxInputAmount`. Else `insufficient_funds`.
 12. The `intent.uuid` has not already been settled by this facilitator.
+13. The facilitator SHOULD screen `intent.taker` and `payTo` against sanctions lists (for example
+    the Chainalysis Sanctions Oracle on Ethereum mainnet) and fail closed. Else
+    `fx_address_blocked`.
 
 The facilitator does not need to re-check the quote against the venue: the venue verifies the
 same signature against its own stored copy of the intent at settlement, so a payload whose
@@ -191,11 +195,12 @@ same signature against its own stored copy of the intent at settlement, so a pay
 3. Map venue errors: `QUOTE_STALE` and `INTENT_DEADLINE_EXPIRED` → `fx_quote_expired`;
    `SLIPPAGE_EXCEEDED` and `NO_LIQUIDITY` → `fx_no_liquidity`; `INSUFFICIENT_EQUITY` and
    `ALLOWANCE_INSUFFICIENT` → `insufficient_funds`.
-4. Obtain the settlement transaction hash. If the facilitator has chain access it SHOULD read the
-   receipt and confirm it contains ERC-20 `Transfer` logs of `asset` to `payTo` summing to at
-   least `amount`. If that check fails, settlement MUST be reported as failed.
-5. If the swap was accepted but its transaction cannot yet be observed, the facilitator MAY
-   return `settlement_pending` with the venue's trade id, as the core spec allows.
+4. Sera accepting the intent (`success: true`) is settlement: Sera executes it on-chain within
+   the signed bounds. `transaction` is the transaction hash when Sera returns one, otherwise
+   `sera:trade:<trade_id>`.
+5. Optionally, when a transaction hash is available and the facilitator has chain access, it MAY
+   read the receipt and confirm ERC-20 `Transfer` logs of `asset` to `payTo` summing to at least
+   `amount`, and report failure if they don't.
 
 **Example `SettlementResponse`:**
 
@@ -206,10 +211,12 @@ same signature against its own stored copy of the intent at settlement, so a pay
   "network": "eip155:11155111",
   "payer": "0x857b06519E91e3A54538791bDbb0E22373e36b66",
   "amount": "10021904",
-  "fx": {
-    "inputAsset": "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238",
-    "inputAmount": "10942113",
-    "outputAmount": "10021904"
+  "extra": {
+    "fx": {
+      "inputAsset": "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238",
+      "inputAmount": "10942113",
+      "outputAmount": "10021904"
+    }
   }
 }
 ```
@@ -227,6 +234,8 @@ In addition to the core error codes, `fx` on EVM defines:
 - `invalid_fx_evm_input_not_accepted`
 - `invalid_fx_evm_deadline`
 - `invalid_fx_evm_signature`
+- `invalid_fx_evm_undeployed_wallet`: the signature is EIP-6492 (smart wallet not yet deployed).
+  Sera verifies ECDSA and EIP-1271 only, so the wallet must be deployed before paying.
 
 The scheme-wide codes `fx_amount_below_minimum`, `fx_gas_too_high`, `fx_quote_expired` and
 `fx_no_liquidity` also apply.

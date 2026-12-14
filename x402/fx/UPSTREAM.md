@@ -10,6 +10,9 @@ Not submitted yet. Needs a go-ahead before anything is posted publicly.
 - [x] Payment size and cost: minimum trade size, gas share limit, cost shown before signing.
 - [x] Venue-neutral framing: venues are `assetTransferMethod`s; Sera-only execution stated openly.
 - [x] Facilitator hardening: `/fx/quote` rate limit, persistent settle store.
+- [x] Sanctions screening (Chainalysis oracle on mainnet, denylist), fail closed.
+- [x] `@x402/core` SDK adapters (client, server, facilitator) and a seller example.
+- [x] Wallet guidance: EIP-6492 rejected clearly; Privy agent policy in `WALLETS.md`.
 
 The x402 specs guide (`specs/CONTRIBUTING.md`) asks for a discussion before a spec PR. Steps:
 
@@ -18,7 +21,7 @@ The x402 specs guide (`specs/CONTRIBUTING.md`) asks for a discussion before a sp
    - `specs/schemes/fx/scheme_fx.md` (copy of [`scheme_fx.md`](./scheme_fx.md))
    - `specs/schemes/fx/scheme_fx_evm.md` (copy of [`scheme_fx_evm.md`](./scheme_fx_evm.md))
    - one line under "Current schemes" in `specs/CONTRIBUTING.md`:
-     `` - `fx` - Pays in any token; the server receives an exact amount of the token it asked for ``
+     ``- `fx` - Pays in any token; the server receives an exact amount of the token it asked for``
 3. Follow-up PR (optional): a TypeScript mechanism under `typescript/packages/mechanisms/evm` based
    on `x402-fx-facilitator/`.
 

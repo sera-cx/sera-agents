@@ -16,7 +16,8 @@
     "templates/withdraw-cli",
     "templates/discord-agent",
     "examples/invoice-payer",
-    "examples/treasury-rebalancer"
+    "examples/treasury-rebalancer",
+    "examples/fx402-seller"
   ],
   "scripts": {
     "format": "biome format --write .",

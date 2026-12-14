@@ -8,6 +8,7 @@
  */
 import { verifyTypedData } from "viem";
 import type { Chain } from "./chain.js";
+import type { Screen } from "./screening.js";
 import { mapSeraError, type SeraClient, type SeraConfig, type SeraSwapResult } from "./sera.js";
 import { MemoryStore, type SettledStore } from "./store.js";
 import {
@@ -25,10 +26,14 @@ import {
   type VerifyResponse,
 } from "./types.js";
 
+const ERC6492_MAGIC = "6492".repeat(16);
+
 export interface NetworkBackend {
   network: string; // CAIP-2, e.g. eip155:11155111
   sera: SeraClient;
   chain?: Chain;
+  /** Sanctions screening of payer and payTo. Required on mainnet by main.ts. */
+  screen?: Screen;
 }
 
 export interface FacilitatorOptions {
@@ -142,6 +147,15 @@ export class FxFacilitator {
       return { ok: false, reason: "invalid_payment_requirements", payer };
     }
 
+    if (backend.screen) {
+      try {
+        if (await backend.screen([payer, r.payTo]))
+          return { ok: false, reason: "fx_address_blocked", payer };
+      } catch {
+        return { ok: false, reason: "unexpected_verify_error", payer };
+      }
+    }
+
     // Below the venue's minimum the swap can never settle (scheme_fx.md "Payment size").
     try {
       if (BigInt(i.maxInputAmount) < (await backend.sera.minTradeRaw(i.inputToken))) {
@@ -149,6 +163,12 @@ export class FxFacilitator {
       }
     } catch {
       return { ok: false, reason: "unexpected_verify_error", payer };
+    }
+
+    // Sera checks ECDSA and EIP-1271 only. An EIP-6492 signature (wallet not yet
+    // deployed) would pass viem's check here and then fail at Sera.
+    if (fx.signature.toLowerCase().endsWith(ERC6492_MAGIC)) {
+      return { ok: false, reason: "invalid_fx_evm_undeployed_wallet", payer };
     }
 
     const typed = {
@@ -271,27 +291,15 @@ export class FxFacilitator {
       };
     }
 
-    let tx = res.tx_hash ?? res.transaction_hash;
-    if (!tx && res.trade_id) {
-      for (let k = 0; k < 10 && !tx; k++) {
-        tx = await backend.sera.findTradeTx(res.trade_id, payer).catch(() => undefined);
-        if (!tx) await new Promise((s) => setTimeout(s, 1500));
-      }
-    }
-    if (!tx) {
-      // Swap accepted by Sera, tx not observable yet (core spec §9 settlement_pending).
-      return {
-        success: false,
-        errorReason: "settlement_pending",
-        payer,
-        transaction: "",
-        network: r.network,
-        fx: { ...fxInfo, tradeId: res.trade_id },
-      };
-    }
+    // Sera accepting the signed intent is settlement: Sera executes it on-chain
+    // within the signed bounds. A tx hash is reported when Sera returns one;
+    // otherwise the trade id stands in for it.
+    const hash = res.tx_hash ?? res.transaction_hash;
+    const isHash = typeof hash === "string" && /^0x[0-9a-fA-F]{64}$/.test(hash);
+    const tx = isHash ? hash : `sera:trade:${res.trade_id ?? fx.quoteId}`;
 
     let delivered: bigint | undefined;
-    if (backend.chain) {
+    if (backend.chain && isHash) {
       const got = await backend.chain.deliveredTo(tx, r.asset, r.payTo).catch(() => null);
       if (got == null || got < BigInt(r.amount)) {
         return {
@@ -311,7 +319,7 @@ export class FxFacilitator {
       transaction: tx,
       network: r.network,
       amount: outputAmount,
-      fx: { ...fxInfo, outputAmount, tradeId: res.trade_id },
+      extra: { fx: { ...fxInfo, outputAmount, tradeId: res.trade_id } },
     };
   }
 }

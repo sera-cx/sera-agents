@@ -1,0 +1,23 @@
+{
+  "name": "sera-fx402-seller-example",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Minimal seller that charges in its own stablecoin via the x402 `fx` scheme (Sera FX402).",
+  "scripts": {
+    "start": "tsx seller.ts",
+    "buy": "tsx buyer.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.11",
+    "hono": "^4.6.0",
+    "viem": "^2.58.8"
+  },
+  "devDependencies": {
+    "tsx": "^4.0.0",
+    "typescript": "^5.4.0",
+    "vitest": "^4.1.9"
+  }
+}
