@@ -4,6 +4,10 @@ All notable changes to `sera-agents` are documented in this file.
 
 ## [Unreleased]
 
+### Changed — FX402 pre-upstream fixes
+- `fx` spec: payment size and cost rules (venue minimum, gas share limit, cost shown before signing), venue model (venues are `assetTransferMethod`s; who can execute settlement must be stated; `sera-intent` is Sera-executor-only), scheme-wide error codes.
+- `x402-fx-facilitator` v0.2.0: verify rejects inputs below Sera's `min_trade_amount_raw`; `/fx/quote` returns `cost` and refuses gas > 10%; `/fx/quote` per-IP rate limit + optional bearer; settle results persist in SQLite (`FX_STATE_DB`, required on mainnet). 36 tests.
+
 ### Added — x402 `fx` scheme (Sera FX402) + facilitator
 - `x402/fx/scheme_fx.md`, `x402/fx/scheme_fx_evm.md`: new x402 scheme `fx` in upstream template format. Payer pays in any token; `payTo` receives at least `amount` of `asset` atomically, or nothing moves. EVM method `sera-intent` settles via `SeraSOR.executeIntent`.
 - `x402-fx-facilitator/` (v0.1.0): keyless x402 v2 facilitator (`/supported`, `/verify`, `/settle`) plus `/fx/quote` exact-output quoter and a payer helper (`createFxPayment`). Sepolia by default; mainnet needs `FX_MAINNET_ACK=true`.

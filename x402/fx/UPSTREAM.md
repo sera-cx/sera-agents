@@ -2,6 +2,15 @@
 
 Not submitted yet. Needs a go-ahead before anything is posted publicly.
 
+## Before submitting
+
+- [ ] Sepolia end-to-end run settles, with the transaction linked below (`npm run e2e:sepolia`).
+- [ ] Legal view on converting currency for third-party payments (MY, SG, EU/MiCA) and on
+      sanctions screening in the facilitator.
+- [x] Payment size and cost: minimum trade size, gas share limit, cost shown before signing.
+- [x] Venue-neutral framing: venues are `assetTransferMethod`s; Sera-only execution stated openly.
+- [x] Facilitator hardening: `/fx/quote` rate limit, persistent settle store.
+
 The x402 specs guide (`specs/CONTRIBUTING.md`) asks for a discussion before a spec PR. Steps:
 
 1. Open an issue on `coinbase/x402` with the text under **Discussion** below.
@@ -32,9 +41,21 @@ and cap are the client's choice. Settlement swaps and delivers in one transactio
 the client transfers something else, and `amount` is what the server receives. Different
 verification rules and a different trust story (a swap venue) justify a separate scheme id.
 
-**First binding.** EVM, `assetTransferMethod: "sera-intent"`, settled by Sera's audited on-chain
-order book router on Ethereum and Sepolia. The relayer pays gas, so the facilitator holds no keys.
-The scheme leaves room for other intent venues (each as its own `assetTransferMethod`).
+**Venue model.** The scheme does not name a venue. Each venue is an `assetTransferMethod` that
+must meet the core properties (output, recipient and minimum bound by the client's signature;
+input cap; atomic; single use) using only on-chain checks, and must state who can execute
+settlement. A server can offer several venues in `accepts`.
+
+**First venue.** EVM, `assetTransferMethod: "sera-intent"`, settled by Sera's on-chain order
+book router (CertiK-audited) on Ethereum and Sepolia. Any facilitator can verify and submit, but
+only Sera's executor can execute, which the spec states openly: Sera can delay or refuse a
+payment, not change it. The relayer pays gas, so the facilitator holds no keys. We would welcome
+other intent venues as additional methods.
+
+**Cost.** A swap costs more to settle than a transfer. The spec requires facilitators to reject
+inputs below the venue's minimum and quoters to show rate, fee and gas before signing, and
+recommends refusing quotes where gas exceeds 10% of the payment. On Ethereum mainnet `fx` suits
+payments of a few dollars and up, not sub-cent calls.
 
 **Reference implementation.** Open source facilitator with `/verify`, `/settle`, `/supported`:
 https://github.com/sera-cx/sera-agents/tree/main/x402-fx-facilitator

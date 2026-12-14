@@ -19,6 +19,16 @@ in [`scheme_fx.md`](./scheme_fx.md).
 With `sera-intent` the venue's relayer pays gas and recovers it inside the quote, so the client
 needs no ETH and the facilitator needs no gas wallet and no private key.
 
+**Who can settle.** Any facilitator can verify a `sera-intent` payment and submit it, but only
+Sera's executor can execute it: `SeraSOR.executeIntent` is restricted to Sera's `EXECUTOR_ROLE`,
+and the Sera API stores the quote that the signature covers. Sera can therefore delay or refuse a
+payment, as a facilitator can. It cannot change any signed field.
+
+**Venue methods wanted.** `sera-intent` is the first method, not the only intended one. Other
+intent-based venues (for example RFQ or Dutch-auction intent protocols) can be added as further
+`assetTransferMethod` values in this document, each with its own payload and verification
+section, as long as they meet the core properties.
+
 ---
 
 ## 1. AssetTransferMethod: `sera-intent`
@@ -64,6 +74,10 @@ Sera quotes by input amount. To hit an output target the quoter estimates the in
 scales the input up until `route_params.minOutputAmount >= amount`. Quoters SHOULD stop once the
 output is within `0.5%` above `amount`; that surplus goes to `payTo`. `gas_mode: "pay_more"`
 MUST be used so that gas is charged to the input side and never reduces the delivered output.
+
+The quote's fee breakdown reports the gas charged in the input token. The quoter MUST show the
+client the effective rate (`minOutputAmount / maxInputAmount`) and that gas before signing, and
+SHOULD refuse with `fx_gas_too_high` when gas exceeds 10% of `maxInputAmount`.
 
 If `permit` is not null, the client also signs the EIP-2612 `Permit` it contains, so the venue
 can pull `initialDepositAmount` without a prior `approve` transaction.
@@ -157,11 +171,13 @@ The facilitator MUST run these checks, in this order, and MUST NOT write any sta
 9. The signature recovers to `intent.taker` under the domain above, using `extra.sera` as
    `verifyingContract` and the chain id from `network`. Smart-contract wallets are checked with
    EIP-1271. Else `invalid_fx_evm_signature`.
-10. If the facilitator has chain access: the payer holds enough input. With
+10. `intent.maxInputAmount` is at least the venue's minimum trade size for `inputToken`
+    (`min_trade_amount_raw` from `GET {seraApi}/tokens`). Else `fx_amount_below_minimum`.
+11. If the facilitator has chain access: the payer holds enough input. With
     `initialDepositAmount > 0`, the wallet balance of `inputToken` is at least
     `initialDepositAmount`; with `0`, the payer's Sera vault balance is at least
     `maxInputAmount`. Else `insufficient_funds`.
-11. The `intent.uuid` has not already been settled by this facilitator.
+12. The `intent.uuid` has not already been settled by this facilitator.
 
 The facilitator does not need to re-check the quote against the venue: the venue verifies the
 same signature against its own stored copy of the intent at settlement, so a payload whose
@@ -211,8 +227,9 @@ In addition to the core error codes, `fx` on EVM defines:
 - `invalid_fx_evm_input_not_accepted`
 - `invalid_fx_evm_deadline`
 - `invalid_fx_evm_signature`
-- `fx_quote_expired`
-- `fx_no_liquidity`
+
+The scheme-wide codes `fx_amount_below_minimum`, `fx_gas_too_high`, `fx_quote_expired` and
+`fx_no_liquidity` also apply.
 
 ## 3. Security Considerations
 
@@ -224,10 +241,13 @@ In addition to the core error codes, `fx` on EVM defines:
 3. **Wallet pull is signed.** `initialDepositAmount` is signed, so the executor cannot pull more
    from the client's wallet than the client agreed to.
 4. **Replay.** `uuid` is single-use on-chain, and the venue's quote id is single-use off-chain.
-5. **Front-running.** The intent is executed by the venue's executor, not broadcast to a public
+5. **Approvals.** Clients SHOULD use the EIP-2612 permit in the quote, which covers exactly
+   `initialDepositAmount`, rather than an unlimited `approve`.
+6. **Front-running.** The intent is executed by the venue's executor, not broadcast to a public
    mempool as a swap order, and is fill-or-kill at the signed bounds.
-6. **Venue trust.** The server trusts the venue's contracts to enforce these bounds. Sera's
-   contracts are audited (see the Sera documentation). Servers that do not trust the facilitator
+7. **Venue trust.** The server trusts the venue's contracts to enforce these bounds. Sera's
+   contracts, including `SeraSOR`, were audited by CertiK (final report 2026-04-30, scope: all
+   first-party contracts). Servers that do not trust the facilitator
    SHOULD confirm delivery on chain as in 1.6 step 4.
 
 ## Annex: Sera deployments

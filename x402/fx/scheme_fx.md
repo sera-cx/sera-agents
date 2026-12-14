@@ -77,6 +77,34 @@ Because most venues quote by input amount, the delivered output MAY be slightly 
 Any surplus goes to `payTo`. Implementations SHOULD keep the surplus small (see the network
 documents for the tolerance each one uses) and MUST NOT deliver less than `amount`.
 
+## Payment size and cost
+
+An `fx` payment is a swap, so it costs more to settle than a plain transfer: the venue's fee and
+spread, plus gas for a multi-leg swap. On a high-fee network that cost can exceed a small payment.
+
+- Venues have a minimum trade size. Facilitators MUST reject a payment whose input is below the
+  venue's minimum (`fx_amount_below_minimum`), because it can never settle.
+- Quoters MUST show the client the rate, the venue fee and the gas included in the quote before the
+  client signs.
+- Quoters SHOULD refuse a quote where gas is more than 10% of what the client pays
+  (`fx_gas_too_high`), and servers SHOULD NOT offer `fx` for amounts where that is likely. On
+  Ethereum mainnet this makes `fx` suited to payments of a few dollars and up. Sub-cent
+  micropayments need a low-fee network or a batched venue method.
+
+## Venues
+
+The scheme does not name a venue. Each network document defines one or more
+`assetTransferMethod` values, and each method names one venue and states **who can execute a
+settlement**. A server MAY list several `fx` entries in `accepts`, one per venue, and the client
+picks one.
+
+A venue method MUST meet the core properties using only the client's signature and the venue's
+on-chain checks. It MUST NOT require the client to trust the facilitator or the venue's
+off-chain service with funds. A venue whose settlement can only be executed by its own operator
+(for example an executor role on the settlement contract) is allowed, but its network document
+MUST say so, so servers understand that the venue operator can delay or refuse a payment, while
+still being unable to redirect it.
+
 ## `PaymentRequirements.extra`
 
 | Field                 | Type       | Required | Description                                                                                           |
@@ -97,11 +125,22 @@ Network documents MAY add fields (for example, the venue's contract addresses).
 | `inputAmount`  | `string` | Atomic units taken from the client.                        |
 | `outputAmount` | `string` | Atomic units of `asset` delivered to `payTo` (≥ `amount`). |
 
+## Error codes
+
+In addition to the core error codes and any network-specific ones, `fx` defines:
+
+- `fx_amount_below_minimum`: the input is below the venue's minimum trade size.
+- `fx_gas_too_high`: the quoter refused because gas is too large a share of the payment.
+- `fx_quote_expired`: the venue's quote or the signed deadline expired before settlement.
+- `fx_no_liquidity`: the venue could not fill within the signed bounds.
+
 ## Security Considerations
 
 - **Facilitator trust.** Properties 1 to 4 are enforced by the signed authorization and the
   venue's on-chain checks. A malicious facilitator can refuse or delay a payment. It cannot
   redirect it, take more than the cap, or deliver less than `amount`.
+- **Venue operator.** Where only the venue's operator can execute settlement, that operator has
+  the same power as a facilitator: it can refuse or delay, not redirect.
 - **Price risk.** The client accepts the quote's rate when it signs. The short deadline limits how
   far the market can move against either side.
 - **Replay.** Single-use nonces stop one authorization from paying twice.

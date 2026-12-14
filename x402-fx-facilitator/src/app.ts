@@ -9,7 +9,8 @@ import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
 import type { FxFacilitator, NetworkBackend } from "./facilitator.js";
-import { QuoteError, quoteExactOutput } from "./quote.js";
+import { GasTooHighError, QuoteError, quoteExactOutput } from "./quote.js";
+import { RateLimiter } from "./ratelimit.js";
 import { FacilitatorRequestSchema, PaymentRequirementsSchema } from "./types.js";
 
 const QuoteBody = z.object({
@@ -21,7 +22,12 @@ const QuoteBody = z.object({
 export function buildApp(
   fac: FxFacilitator,
   backends: NetworkBackend[],
-  opts: { bearer?: string } = {},
+  opts: {
+    bearer?: string;
+    quoteBearer?: string;
+    quotePerMinute?: number;
+    trustProxy?: boolean;
+  } = {},
 ) {
   const app = new Hono();
   app.use("*", bodyLimit({ maxSize: 32 * 1024 }));
@@ -57,7 +63,22 @@ export function buildApp(
     return c.json(await fac.settle(parsed.data));
   });
 
+  // Each /fx/quote call creates up to 5 Sera quotes, so it is the endpoint
+  // someone would spam. Limit per client IP; optionally require a bearer.
+  const limiter = new RateLimiter(opts.quotePerMinute ?? 30);
   app.post("/fx/quote", async (c) => {
+    if (opts.quoteBearer && c.req.header("authorization") !== `Bearer ${opts.quoteBearer}`) {
+      return c.json({ error: "unauthorized" }, 401);
+    }
+    const ip =
+      (opts.trustProxy ? c.req.header("x-forwarded-for")?.split(",")[0]?.trim() : undefined) ??
+      (c.env as { incoming?: { socket?: { remoteAddress?: string } } } | undefined)?.incoming
+        ?.socket?.remoteAddress ??
+      "unknown";
+    if (!limiter.take(ip)) {
+      c.header("Retry-After", "60");
+      return c.json({ error: "rate_limited" }, 429);
+    }
     const parsed = QuoteBody.safeParse(await c.req.json().catch(() => null));
     if (!parsed.success) return c.json({ error: "invalid_request" }, 400);
     const backend = backends.find((b) => b.network === parsed.data.requirements.network);
@@ -66,6 +87,8 @@ export function buildApp(
       const q = await quoteExactOutput(backend.sera, parsed.data);
       return c.json(q);
     } catch (e) {
+      if (e instanceof GasTooHighError)
+        return c.json({ error: "fx_gas_too_high", detail: e.message }, 422);
       if (e instanceof QuoteError)
         return c.json({ error: "fx_no_liquidity", detail: e.message }, 422);
       return c.json({ error: "quote_failed" }, 502);
