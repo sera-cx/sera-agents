@@ -8,6 +8,7 @@
  */
 import { verifyTypedData } from "viem";
 import type { Chain } from "./chain.js";
+import type { Screen } from "./screening.js";
 import { mapSeraError, type SeraClient, type SeraConfig, type SeraSwapResult } from "./sera.js";
 import { MemoryStore, type SettledStore } from "./store.js";
 import {
@@ -25,10 +26,14 @@ import {
   type VerifyResponse,
 } from "./types.js";
 
+const ERC6492_MAGIC = "6492".repeat(16);
+
 export interface NetworkBackend {
   network: string; // CAIP-2, e.g. eip155:11155111
   sera: SeraClient;
   chain?: Chain;
+  /** Sanctions screening of payer and payTo. Required on mainnet by main.ts. */
+  screen?: Screen;
 }
 
 export interface FacilitatorOptions {
@@ -142,6 +147,15 @@ export class FxFacilitator {
       return { ok: false, reason: "invalid_payment_requirements", payer };
     }
 
+    if (backend.screen) {
+      try {
+        if (await backend.screen([payer, r.payTo]))
+          return { ok: false, reason: "fx_address_blocked", payer };
+      } catch {
+        return { ok: false, reason: "unexpected_verify_error", payer };
+      }
+    }
+
     // Below the venue's minimum the swap can never settle (scheme_fx.md "Payment size").
     try {
       if (BigInt(i.maxInputAmount) < (await backend.sera.minTradeRaw(i.inputToken))) {
@@ -149,6 +163,12 @@ export class FxFacilitator {
       }
     } catch {
       return { ok: false, reason: "unexpected_verify_error", payer };
+    }
+
+    // Sera checks ECDSA and EIP-1271 only. An EIP-6492 signature (wallet not yet
+    // deployed) would pass viem's check here and then fail at Sera.
+    if (fx.signature.toLowerCase().endsWith(ERC6492_MAGIC)) {
+      return { ok: false, reason: "invalid_fx_evm_undeployed_wallet", payer };
     }
 
     const typed = {
@@ -286,7 +306,7 @@ export class FxFacilitator {
         payer,
         transaction: "",
         network: r.network,
-        fx: { ...fxInfo, tradeId: res.trade_id },
+        extra: { fx: { ...fxInfo, tradeId: res.trade_id } },
       };
     }
 
@@ -311,7 +331,7 @@ export class FxFacilitator {
       transaction: tx,
       network: r.network,
       amount: outputAmount,
-      fx: { ...fxInfo, outputAmount, tradeId: res.trade_id },
+      extra: { fx: { ...fxInfo, outputAmount, tradeId: res.trade_id } },
     };
   }
 }

@@ -94,6 +94,7 @@ The Sera MCP already has every primitive needed:
 - `settlement_status` polls for confirmation
 
 The x402 service is essentially:
+
 1. **Quote**: receive request → call `quote_recipient_amount` → encode as 402
 2. **Verify payment**: per x402 spec — check signature, on-chain settlement of USDC payment authorization to the Sera vault
 3. **Execute swap**: USDC in vault → swap to target token → deliver to recipient (uses Sera's existing infra, not the MCP)

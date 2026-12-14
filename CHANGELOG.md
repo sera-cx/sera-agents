@@ -4,6 +4,12 @@ All notable changes to `sera-agents` are documented in this file.
 
 ## [Unreleased]
 
+### Added — FX402 follow-ups
+- `x402-fx-facilitator` v0.3.0: sanctions screening of payer and `payTo` (`fx_address_blocked`; Chainalysis Sanctions Oracle required on mainnet, optional `FX_DENYLIST_FILE`); EIP-6492 signatures rejected as `invalid_fx_evm_undeployed_wallet`; `@x402/core` adapters `FxEvmClientScheme`, `FxEvmServerScheme` (authorization + upfront), `FxEvmFacilitatorScheme`; settle details moved to `extra.fx`. 44 tests.
+- `examples/fx402-seller`: paid endpoint priced in the seller's token, plus a buyer script.
+- `x402/fx/WALLETS.md`: wallet support matrix and a Privy policy for agent payments.
+- Spec: when to use `upfront`, sanctions screening, new error codes.
+
 ### Changed — FX402 pre-upstream fixes
 - `fx` spec: payment size and cost rules (venue minimum, gas share limit, cost shown before signing), venue model (venues are `assetTransferMethod`s; who can execute settlement must be stated; `sera-intent` is Sera-executor-only), scheme-wide error codes.
 - `x402-fx-facilitator` v0.2.0: verify rejects inputs below Sera's `min_trade_amount_raw`; `/fx/quote` returns `cost` and refuses gas > 10%; `/fx/quote` per-IP rate limit + optional bearer; settle results persist in SQLite (`FX_STATE_DB`, required on mainnet). 36 tests.

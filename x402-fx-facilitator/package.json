@@ -1,6 +1,6 @@
 {
   "name": "sera-x402-fx-facilitator",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "description": "x402 facilitator for the `fx` scheme (Sera FX402): payer pays in any stablecoin, seller receives an exact amount of the token they chose, settled atomically by Sera.",
@@ -19,6 +19,7 @@
   },
   "devDependencies": {
     "@types/better-sqlite3": "^7.6.13",
+    "@x402/core": "^2.34.0",
     "tsx": "^4.0.0",
     "typescript": "^5.4.0",
     "vitest": "^4.1.9"

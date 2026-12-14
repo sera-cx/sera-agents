@@ -132,7 +132,7 @@ describe("settle", () => {
     const r = await fac.settle(req);
     expect(r.success).toBe(true);
     expect(r.transaction).toBe(`0x${"ab".repeat(32)}`);
-    expect(r.fx?.inputAsset).toBe(USDC);
+    expect(r.extra?.fx?.inputAsset).toBe(USDC);
     const swap = calls.find((c) => c.path === "/swap");
     expect(swap?.body).toEqual({ uuid: "q-1", signature: req.paymentPayload.payload.signature });
   });

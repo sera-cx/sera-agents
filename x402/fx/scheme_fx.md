@@ -24,10 +24,18 @@ that holds the client's funds between "client paid" and "server received".
 
 ## Payment Flow
 
-`fx` uses the default `authorization` flow (verify → resource → settle). Because the payment
-includes a market quote, the client's authorization is short-lived: its deadline SHOULD NOT
-exceed `maxTimeoutSeconds`. Servers whose handlers run longer than the quote can live MAY
-advertise `extra.paymentFlow: "upfront"` instead.
+`fx` supports two flows:
+
+| Flow                      | When to use                                                                                                                          |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `authorization` (default) | The handler finishes well inside the quote's life. Nothing moves if the handler fails.                                               |
+| `upfront`                 | The handler may run long, or the server wants finality before doing work. Settle runs first, so the quote cannot expire mid-request. |
+
+Because the payment includes a market quote, the client's authorization is short-lived: its
+deadline SHOULD NOT exceed `maxTimeoutSeconds`. With `authorization`, a quote can expire while the
+handler runs and settlement then fails with `fx_quote_expired` after the work is done. Servers
+whose handler can take more than about a third of `maxTimeoutSeconds` SHOULD advertise
+`extra.paymentFlow: "upfront"`.
 
 ## Core Properties (MUST)
 
@@ -117,7 +125,7 @@ Network documents MAY add fields (for example, the venue's contract addresses).
 
 ## SettlementResponse
 
-`fx` adds an optional `fx` object to the standard `SettlementResponse`:
+`fx` adds an optional `extra.fx` object to the standard `SettlementResponse`:
 
 | Field          | Type     | Description                                                |
 | -------------- | -------- | ---------------------------------------------------------- |
@@ -133,6 +141,7 @@ In addition to the core error codes and any network-specific ones, `fx` defines:
 - `fx_gas_too_high`: the quoter refused because gas is too large a share of the payment.
 - `fx_quote_expired`: the venue's quote or the signed deadline expired before settlement.
 - `fx_no_liquidity`: the venue could not fill within the signed bounds.
+- `fx_address_blocked`: the payer or `payTo` failed the facilitator's sanctions screening.
 
 ## Security Considerations
 
@@ -144,6 +153,8 @@ In addition to the core error codes and any network-specific ones, `fx` defines:
 - **Price risk.** The client accepts the quote's rate when it signs. The short deadline limits how
   far the market can move against either side.
 - **Replay.** Single-use nonces stop one authorization from paying twice.
+- **Sanctions.** Facilitators SHOULD screen the payer and `payTo` against sanctions lists before
+  verify succeeds, and fail closed if screening is unavailable.
 - **Venue risk.** The server relies on the venue's settlement contract to enforce Property 1.
   Servers SHOULD only accept venues whose contracts are audited, and SHOULD confirm delivery on
   chain (a transfer of `asset` to `payTo` in the settlement transaction) when they cannot trust

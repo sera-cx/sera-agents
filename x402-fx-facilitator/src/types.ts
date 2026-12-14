@@ -80,7 +80,9 @@ export interface SettleResponse {
   transaction: string;
   network: string;
   amount?: string;
-  fx?: { inputAsset: string; inputAmount: string; outputAmount?: string; tradeId?: string };
+  extra?: {
+    fx?: { inputAsset: string; inputAmount: string; outputAmount?: string; tradeId?: string };
+  };
 }
 
 /** EIP-712 types for Sera's SOR Intent (SeraLib.INTENT_TYPEHASH). */

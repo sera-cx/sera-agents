@@ -8,7 +8,7 @@ asked for**, or nothing moves. Sera settles the swap and the delivery in one on-
 - EVM / Sera binding: [`../x402/fx/scheme_fx_evm.md`](../x402/fx/scheme_fx_evm.md)
 - Upstream proposal text: [`../x402/fx/UPSTREAM.md`](../x402/fx/UPSTREAM.md)
 
-**Status:** v0.2.0. Unit-tested against a fake Sera API (36 tests). Not yet run end to end on
+**Status:** v0.3.0. Unit-tested against a fake Sera API (44 tests). Not yet run end to end on
 Sepolia. Sera runs on Ethereum mainnet and Sepolia only, so those are the only networks.
 
 ## How a payment works
@@ -49,18 +49,37 @@ npm test
 npm start             # Sepolia, 127.0.0.1:8403
 ```
 
-| Env                   | Default              | Notes                                                                       |
-| --------------------- | -------------------- | --------------------------------------------------------------------------- |
-| `FX_NETWORKS`         | `eip155:11155111`    | add `eip155:1` only with `FX_MAINNET_ACK=true`                              |
-| `SERA_API_<chainId>`  | Sera's public API    | override per chain                                                          |
-| `RPC_URL_<chainId>`   | unset                | enables EIP-1271 wallets, balance checks and on-chain delivery confirmation |
-| `SERA_API_KEY`        | unset                | `key:secret`, only to look up the settlement tx hash via `/fills`           |
-| `FX_STATE_DB`         | unset (memory)       | SQLite path for settle results; required on mainnet                         |
-| `FX_QUOTE_TOKEN`      | unset                | bearer required on `/fx/quote`                                              |
-| `FX_QUOTE_PER_MINUTE` | `30`                 | per-IP limit on `/fx/quote`                                                 |
-| `FX_TRUST_PROXY`      | unset                | `true` to read the client IP from `X-Forwarded-For`                         |
-| `FX_SETTLE_TOKEN`     | unset                | bearer required on `/settle`                                                |
-| `HOST` / `PORT`       | `127.0.0.1` / `8403` |                                                                             |
+| Env                   | Default              | Notes                                                                                                    |
+| --------------------- | -------------------- | -------------------------------------------------------------------------------------------------------- |
+| `FX_NETWORKS`         | `eip155:11155111`    | add `eip155:1` only with `FX_MAINNET_ACK=true`                                                           |
+| `SERA_API_<chainId>`  | Sera's public API    | override per chain                                                                                       |
+| `RPC_URL_<chainId>`   | unset                | enables EIP-1271 wallets, balance checks and on-chain delivery confirmation                              |
+| `SERA_API_KEY`        | unset                | `key:secret`, only to look up the settlement tx hash via `/fills`                                        |
+| `FX_STATE_DB`         | unset (memory)       | SQLite path for settle results; required on mainnet                                                      |
+| `FX_QUOTE_TOKEN`      | unset                | bearer required on `/fx/quote`                                                                           |
+| `FX_QUOTE_PER_MINUTE` | `30`                 | per-IP limit on `/fx/quote`                                                                              |
+| `FX_TRUST_PROXY`      | unset                | `true` to read the client IP from `X-Forwarded-For`                                                      |
+| `FX_DENYLIST_FILE`    | unset                | file of blocked addresses; mainnet also always uses the Chainalysis Sanctions Oracle (needs `RPC_URL_1`) |
+| `FX_SETTLE_TOKEN`     | unset                | bearer required on `/settle`                                                                             |
+| `HOST` / `PORT`       | `127.0.0.1` / `8403` |                                                                                                          |
+
+### Official x402 SDK (`@x402/core`)
+
+```ts
+import { FxEvmClientScheme, FxEvmServerScheme, FxEvmFacilitatorScheme } from "./src/sdk.js";
+client.register("eip155:11155111", new FxEvmClientScheme({ wallet, sera, payWith: [USDC, XSGD] }));
+server.register(
+  "eip155:11155111",
+  new FxEvmServerScheme({ defaultAsset: { address: EURC, decimals: 6 } }),
+);
+facilitator.register("eip155:11155111", new FxEvmFacilitatorScheme(fxFacilitator));
+```
+
+`FxEvmServerScheme` supports the `authorization` (default) and `upfront` flows. Use
+`paymentFlow: "upfront"` for slow handlers so the quote can't expire mid-request.
+
+A runnable seller and buyer are in [`../examples/fx402-seller`](../examples/fx402-seller).
+Wallet support and a Privy agent policy are in [`../x402/fx/WALLETS.md`](../x402/fx/WALLETS.md).
 
 ### Payer side
 
