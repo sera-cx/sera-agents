@@ -39,12 +39,21 @@ export interface FxQuote {
 
 export class GasTooHighError extends Error {}
 
+/**
+ * Gas in input-token atomic units. Sera's live quote (Sepolia, 2026-12) has
+ * quote_breakdown.gas_cost_input_token = "1000000" (atomic) while
+ * fee_breakdown.gas_cost_from_token = "1.00" (decimal), so prefer the former
+ * and only accept an integer string from the latter.
+ */
 function gasOf(q: SeraQuote): { inInput?: string; usd?: string } {
-  const fb = (q.fee_breakdown ?? q.quote_breakdown ?? {}) as Record<string, unknown>;
-  const pick = (k: string) => (fb[k] == null ? undefined : String(fb[k]));
+  const qb = (q.quote_breakdown ?? {}) as Record<string, unknown>;
+  const fb = (q.fee_breakdown ?? {}) as Record<string, unknown>;
+  const raw = (v: unknown) => (v != null && /^\d+$/.test(String(v)) ? String(v) : undefined);
+  const str = (v: unknown) => (v == null ? undefined : String(v));
   return {
-    inInput: pick("gas_cost_from_token") ?? pick("gas_cost_raw"),
-    usd: pick("gas_cost_usd"),
+    inInput:
+      raw(qb.gas_cost_input_token) ?? raw(fb.gas_cost_raw) ?? raw(fb.gas_cost_from_token),
+    usd: str(fb.gas_cost_usd) ?? str(qb.gas_cost_usd),
   };
 }
 

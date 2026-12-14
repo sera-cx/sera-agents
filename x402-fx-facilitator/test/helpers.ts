@@ -131,8 +131,15 @@ export function fakeSera(
           deadline: body.expiration,
         },
         permit: null,
+        // Shape of Sera's live Sepolia quote (2026-12): fee_breakdown is in
+        // decimal units, quote_breakdown carries the atomic gas amount.
         fee_breakdown: {
-          gas_cost_from_token: String(handlers.gasRaw ?? 50_000n),
+          gas_cost_from_token: (Number(handlers.gasRaw ?? 50_000n) / 1e6).toFixed(2),
+          gas_cost_usd: "0.05",
+        },
+        quote_breakdown: {
+          gas_mode: body.gas_mode,
+          gas_cost_input_token: String(handlers.gasRaw ?? 50_000n),
           gas_cost_usd: "0.05",
         },
         expires_at: body.expiration,
