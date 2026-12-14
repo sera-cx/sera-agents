@@ -29,10 +29,12 @@
     "check": "npm run biome:check && npm run typecheck && npm run audit",
     "ci": "npm ci && npm run biome:check && npm run typecheck && npm run build && npm run test && npm run audit",
     "build:css": "tailwindcss -c tailwind.config.js -i src/styles/tailwind.css -o assets/tailwind.css --minify",
-    "check:css": "npm run build:css && git diff --exit-code -- assets/tailwind.css"
+    "check:css": "npm run build:css && git diff --exit-code -- assets/tailwind.css",
+    "build:llms": "node scripts/build-llms-full.mjs"
   },
   "overrides": {
     "@hono/node-server": "^2.1.11",
+    "cross-spawn": "^7.1.2",
     "axios": "^1.21.1",
     "fast-uri": "^3.1.9",
     "follow-redirects": "^1.16.3",

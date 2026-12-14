@@ -1,0 +1,48 @@
+# Sera for Agents
+
+> Sera makes stablecoins spendable, convertible and transferable for apps and AI agents. It quotes and settles swaps between 40+ fiat-backed stablecoins (USD, EUR, SGD, MYR, JPY, IDR and more) on Ethereum, non-custodially: every value-moving action is signed by the user's own wallet with EIP-712.
+
+If you are an AI agent building on Sera, start with the capability that matches what you are asked to build, then follow its Sepolia recipe. Use an external signer, never ask for private keys, and get explicit user confirmation before anything that moves value. The full text of the pages below is in https://agents.sera.cx/llms-full.txt.
+
+## Build by capability
+
+- [Spendable](https://raw.githubusercontent.com/sera-cx/sera-agents/main/skills/sera-protocol/references/spendable.md): checkout, payment links, invoices, bookings and paid APIs; pay in any stablecoin, merchant receives the one they want
+- [Convertible](https://raw.githubusercontent.com/sera-cx/sera-agents/main/skills/sera-protocol/references/convertible.md): FX conversion, rate alerts, treasury rebalancing and target-rate orders
+- [Transferable](https://raw.githubusercontent.com/sera-cx/sera-agents/main/skills/sera-protocol/references/transferable.md): remittance, payroll, payouts and recurring sends in the recipient's currency
+- [Sera Protocol agent skill](https://github.com/sera-cx/sera-agents/tree/main/skills/sera-protocol): the same material packaged as an Agent Skill
+
+## Connect
+
+- [Hosted MCP gateway](https://agents.sera.cx/mcp): keyless Streamable HTTP MCP with 17 read and quote tools; no execution
+- [sera-mcp](https://github.com/sera-cx/sera-mcp): the full MCP server (quotes, treasury, orders, execution, withdrawals) for local or self-hosted use with your own signer
+- [OpenAPI for the gateway](https://agents.sera.cx/openapi.json)
+- [MCP catalog](https://agents.sera.cx/.well-known/mcp.json)
+
+## Protocol and API docs
+
+- [Sera API reference](https://docs.sera.cx/api-reference/): base URL https://api.sera.cx/api/v1 (Sepolia: https://api-testnet.sera.cx/api/v1)
+- [Authentication and EIP-712 structs](https://docs.sera.cx/api-reference/authentication/)
+- [Swaps endpoints](https://docs.sera.cx/api-reference/endpoints/swaps/)
+- [Account endpoints](https://docs.sera.cx/api-reference/endpoints/account/): balances, deposit, withdraw, transfer
+- [Supported tokens and pairs](https://docs.sera.cx/currency-pairs/)
+- [Fees](https://docs.sera.cx/fees/)
+- [Testnet docs](https://docs.testnet.sera.cx)
+
+## Payments guides
+
+- [SeraPay](https://pay.sera.cx): Accept, Swap, Transfer and Set Rate integration guides with Sepolia checklists
+- [SeraPay demo checkout](https://pay.sera.cx/demo)
+
+## Open source
+
+- [sera-agents](https://github.com/sera-cx/sera-agents): templates, examples, x402 service, host integrations
+- [sera-pay](https://github.com/sera-cx/sera-pay)
+- [sera-payroll](https://github.com/sera-cx/sera-payroll)
+- [FREE-FX-Rates-by-Sera.CX](https://github.com/sera-cx/FREE-FX-Rates-by-Sera.CX)
+- [orderbook-contract-v2](https://github.com/sera-cx/orderbook-contract-v2)
+
+## Optional
+
+- [Built on Sera](https://agents.sera.cx/docs/built-on-sera.html): projects built on Sera, and how to add yours
+- [Tutorials](https://agents.sera.cx/docs/tutorials/)
+- [Security model](https://github.com/sera-cx/sera-agents/blob/main/SECURITY-MODEL.md)
