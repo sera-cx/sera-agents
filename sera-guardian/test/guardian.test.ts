@@ -229,7 +229,18 @@ describe("AllowanceLedger", () => {
     l.markFailed("fail");
     l.markReleased("ok");
     expect(l.committedThisMonth(a, NOW)).toBe(RM(100));
-    expect(() => l.markReleased("ok")).toThrow(/released, not queued/);
+    expect(() => l.markReleased("ok")).toThrow(/is released/);
+  });
+
+  it("counts a payment being sent and can still fail it", () => {
+    const l = new AllowanceLedger();
+    l.queue(entry("s"));
+    l.markSending("s");
+    expect(l.committedThisMonth(a, NOW)).toBe(RM(100));
+    expect(l.cancel("s", NOW)).toBe(false);
+    expect(() => l.markSending("s")).toThrow();
+    l.markFailed("s");
+    expect(l.committedThisMonth(a, NOW)).toBe(0n);
   });
 
   it("starts a new budget each calendar month in Malaysia time", () => {

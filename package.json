@@ -9,6 +9,7 @@
     "x402-service",
     "x402-fx-facilitator",
     "sera-guardian",
+    "sera-account-mcp",
     "templates/chat-cli",
     "templates/web-chat",
     "templates/webhook-agent",

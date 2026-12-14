@@ -122,7 +122,7 @@ export function monthStart(now: number, tzOffsetMinutes = DEFAULT_TZ_OFFSET_MIN)
 
 // ---- Ledger -----------------------------------------------------------------
 
-export type EntryStatus = "queued" | "released" | "cancelled" | "failed";
+export type EntryStatus = "queued" | "sending" | "released" | "cancelled" | "failed";
 
 export interface LedgerEntry {
   id: string;
@@ -143,13 +143,13 @@ export interface LedgerEntry {
 export class AllowanceLedger {
   private entries = new Map<string, LedgerEntry>();
 
-  /** Spent or committed this month: queued and released entries count, cancelled and failed do not. */
+  /** Spent or committed this month: queued, sending and released entries count; cancelled and failed do not. */
   committedThisMonth(allowance: Allowance, now: number): bigint {
     const from = monthStart(now, allowance.tzOffsetMinutes);
     let sum = 0n;
     for (const e of this.entries.values()) {
       if (e.allowanceId !== allowance.id) continue;
-      if (e.status !== "queued" && e.status !== "released") continue;
+      if (e.status === "cancelled" || e.status === "failed") continue;
       if (e.createdAt < from) continue;
       sum += e.amount;
     }
@@ -179,13 +179,18 @@ export class AllowanceLedger {
       .sort((a, b) => a.releaseAt - b.releaseAt);
   }
 
+  /** Claim a due payment before signing it, so no other worker sends it too. */
+  markSending(id: string) {
+    this.setStatus(id, ["queued"], "sending");
+  }
+
   markReleased(id: string) {
-    this.setStatus(id, "queued", "released");
+    this.setStatus(id, ["queued", "sending"], "released");
   }
 
   /** A payment the signer or Sera refused. It no longer counts against the budget. */
   markFailed(id: string) {
-    this.setStatus(id, "queued", "failed");
+    this.setStatus(id, ["queued", "sending"], "failed");
   }
 
   get(id: string): LedgerEntry | undefined {
@@ -193,10 +198,11 @@ export class AllowanceLedger {
     return e ? { ...e } : undefined;
   }
 
-  private setStatus(id: string, from: EntryStatus, to: EntryStatus) {
+  private setStatus(id: string, from: EntryStatus[], to: EntryStatus) {
     const e = this.entries.get(id);
     if (!e) throw new Error(`unknown payment ${id}`);
-    if (e.status !== from) throw new Error(`payment ${id} is ${e.status}, not ${from}`);
+    if (!from.includes(e.status))
+      throw new Error(`payment ${id} is ${e.status}, not ${from.join(" or ")}`);
     e.status = to;
   }
 }
