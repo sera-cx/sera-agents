@@ -6,6 +6,10 @@
  *   RPC_URL_<chainId>  optional RPC; enables EIP-1271, balance and delivery checks
  *   SERA_API_KEY       optional "key:secret", used only to look up settlement tx hashes
  *   FX_SETTLE_TOKEN    optional bearer required on POST /settle
+ *   FX_QUOTE_TOKEN     optional bearer required on POST /fx/quote
+ *   FX_QUOTE_PER_MINUTE per-IP limit on /fx/quote, default 30
+ *   FX_TRUST_PROXY     "true" to take the client IP from X-Forwarded-For
+ *   FX_STATE_DB        SQLite path for settle results (required on mainnet)
  *   HOST, PORT         default 127.0.0.1:8403
  */
 import { serve } from "@hono/node-server";
@@ -13,6 +17,7 @@ import { buildApp } from "./app.js";
 import { makeChain } from "./chain.js";
 import { FxFacilitator, type NetworkBackend } from "./facilitator.js";
 import { SeraClient } from "./sera.js";
+import { sqliteStore } from "./store.js";
 
 const DEFAULT_API: Record<string, string> = {
   "1": "https://api.sera.cx/api/v1",
@@ -41,8 +46,21 @@ const backends: NetworkBackend[] = networks.map((network) => {
   };
 });
 
-const fac = new FxFacilitator({ networks: backends });
-const app = buildApp(fac, backends, { bearer: process.env.FX_SETTLE_TOKEN });
+const stateDb = process.env.FX_STATE_DB;
+if (networks.includes("eip155:1") && !stateDb) {
+  console.error("Mainnet needs FX_STATE_DB so settle results survive restarts");
+  process.exit(1);
+}
+const fac = new FxFacilitator({
+  networks: backends,
+  store: stateDb ? await sqliteStore(stateDb) : undefined,
+});
+const app = buildApp(fac, backends, {
+  bearer: process.env.FX_SETTLE_TOKEN,
+  quoteBearer: process.env.FX_QUOTE_TOKEN,
+  quotePerMinute: process.env.FX_QUOTE_PER_MINUTE ? Number(process.env.FX_QUOTE_PER_MINUTE) : 30,
+  trustProxy: process.env.FX_TRUST_PROXY === "true",
+});
 const port = Number(process.env.PORT ?? 8403);
 const hostname = process.env.HOST ?? "127.0.0.1";
 serve({ fetch: app.fetch, port, hostname });

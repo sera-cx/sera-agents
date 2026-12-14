@@ -14,6 +14,8 @@ export interface FxQuoteRequest {
   maxAttempts?: number;
   /** Stop once output is within this many bps above target. Default 50 (0.5%). */
   toleranceBps?: number;
+  /** Refuse quotes where gas is more than this share of what the payer pays. Default 1000 (10%). */
+  maxGasShareBps?: number;
   now?: () => number;
 }
 
@@ -24,6 +26,26 @@ export interface FxQuote {
   inputAmount: string;
   outputAmount: string;
   expiresAt: number;
+  /** Shown to the payer before signing (scheme_fx.md "Cost disclosure"). */
+  cost: {
+    /** Output atomic units per 1e6 input atomic units, from the quote. */
+    rateMicro: string;
+    gasInInputToken?: string;
+    gasUsd?: string;
+    /** Gas as basis points of inputAmount, when Sera reports gas in the input token. */
+    gasShareBps?: number;
+  };
+}
+
+export class GasTooHighError extends Error {}
+
+function gasOf(q: SeraQuote): { inInput?: string; usd?: string } {
+  const fb = (q.fee_breakdown ?? q.quote_breakdown ?? {}) as Record<string, unknown>;
+  const pick = (k: string) => (fb[k] == null ? undefined : String(fb[k]));
+  return {
+    inInput: pick("gas_cost_from_token") ?? pick("gas_cost_raw"),
+    usd: pick("gas_cost_usd"),
+  };
 }
 
 export class QuoteError extends Error {}
@@ -69,6 +91,17 @@ export async function quoteExactOutput(sera: SeraClient, q: FxQuoteRequest): Pro
   }
   if (!best)
     throw new QuoteError("could not find an input amount that covers the requested output");
+  const inputAmount = BigInt(best.route_params.maxInputAmount);
+  const gas = gasOf(best);
+  let gasShareBps: number | undefined;
+  if (gas.inInput && /^\d+$/.test(gas.inInput) && inputAmount > 0n) {
+    gasShareBps = Number((BigInt(gas.inInput) * 10_000n) / inputAmount);
+    if (gasShareBps > (q.maxGasShareBps ?? 1000)) {
+      throw new GasTooHighError(
+        `gas is ${gasShareBps / 100}% of this payment; fx on this network suits larger payments`,
+      );
+    }
+  }
   return {
     quoteId: best.uuid,
     intent: best.route_params,
@@ -76,5 +109,14 @@ export async function quoteExactOutput(sera: SeraClient, q: FxQuoteRequest): Pro
     inputAmount: best.route_params.maxInputAmount,
     outputAmount: best.route_params.minOutputAmount,
     expiresAt: best.expires_at,
+    cost: {
+      rateMicro: (
+        (BigInt(best.route_params.minOutputAmount) * 1_000_000n) /
+        inputAmount
+      ).toString(),
+      gasInInputToken: gas.inInput,
+      gasUsd: gas.usd,
+      gasShareBps,
+    },
   };
 }

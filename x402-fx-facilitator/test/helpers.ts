@@ -87,7 +87,9 @@ export async function request(
 }
 
 /** Fake Sera API. Records calls. */
-export function fakeSera(handlers: { swap?: (body: any) => Response } = {}) {
+export function fakeSera(
+  handlers: { swap?: (body: any) => Response; gasRaw?: bigint; usdcMin?: string } = {},
+) {
   const calls: Array<{ path: string; body: any }> = [];
   let n = 0;
   const f: FetchLike = async (url, init) => {
@@ -96,6 +98,19 @@ export function fakeSera(handlers: { swap?: (body: any) => Response } = {}) {
     calls.push({ path, body });
     if (path === "/config") {
       return Response.json({ chain_id: 11155111, sera_address: SERA, vault_address: VAULT });
+    }
+    if (path === "/tokens") {
+      return Response.json({
+        tokens: [
+          {
+            symbol: "USDC",
+            address: USDC,
+            decimals: 6,
+            min_trade_amount_raw: handlers.usdcMin ?? "1000000",
+          },
+          { symbol: "EURC", address: EURC, decimals: 6, min_trade_amount_raw: "1000000" },
+        ],
+      });
     }
     if (path === "/swap/quote") {
       const from = BigInt(body.from_amount);
@@ -116,6 +131,10 @@ export function fakeSera(handlers: { swap?: (body: any) => Response } = {}) {
           deadline: body.expiration,
         },
         permit: null,
+        fee_breakdown: {
+          gas_cost_from_token: String(handlers.gasRaw ?? 50_000n),
+          gas_cost_usd: "0.05",
+        },
         expires_at: body.expiration,
       });
     }

@@ -9,6 +9,7 @@
 import { verifyTypedData } from "viem";
 import type { Chain } from "./chain.js";
 import { mapSeraError, type SeraClient, type SeraConfig, type SeraSwapResult } from "./sera.js";
+import { MemoryStore, type SettledStore } from "./store.js";
 import {
   ATM_SERA_INTENT,
   chainIdOf,
@@ -34,6 +35,8 @@ export interface FacilitatorOptions {
   networks: NetworkBackend[];
   now?: () => number; // unix seconds
   clockSkewSeconds?: number;
+  /** Final settle results. Default in memory; use sqliteStore() in production. */
+  store?: SettledStore;
 }
 
 type Check =
@@ -43,10 +46,12 @@ type Check =
 export class FxFacilitator {
   private readonly backends = new Map<string, NetworkBackend>();
   /** uuid → settle result (idempotency). Sera enforces single-use on-chain too. */
-  private readonly settled = new Map<string, Promise<SettleResponse>>();
+  private readonly inflight = new Map<string, Promise<SettleResponse>>();
+  private readonly store: SettledStore;
 
   constructor(private readonly opts: FacilitatorOptions) {
     for (const b of opts.networks) this.backends.set(b.network, b);
+    this.store = opts.store ?? new MemoryStore();
   }
 
   private now() {
@@ -137,6 +142,15 @@ export class FxFacilitator {
       return { ok: false, reason: "invalid_payment_requirements", payer };
     }
 
+    // Below the venue's minimum the swap can never settle (scheme_fx.md "Payment size").
+    try {
+      if (BigInt(i.maxInputAmount) < (await backend.sera.minTradeRaw(i.inputToken))) {
+        return { ok: false, reason: "fx_amount_below_minimum", payer };
+      }
+    } catch {
+      return { ok: false, reason: "unexpected_verify_error", payer };
+    }
+
     const typed = {
       domain: seraDomain(chainId, cfg.sera_address as `0x${string}`),
       types: INTENT_TYPES,
@@ -171,7 +185,8 @@ export class FxFacilitator {
       }
     }
 
-    if (!opts.forSettle && this.settled.has(i.uuid)) {
+    const key = `${r.network}:${i.uuid}`;
+    if (!opts.forSettle && (this.inflight.has(key) || this.store.get(key))) {
       return { ok: false, reason: "invalid_transaction_state", payer };
     }
     return { ok: true, payer, fx, backend };
@@ -197,8 +212,10 @@ export class FxFacilitator {
       };
     // Only payloads with a valid signature reach here, so nobody can poison the
     // cache for someone else's intent. A retried settle returns the first result.
-    const uuid = c.fx.intent.uuid;
-    const prior = this.settled.get(uuid);
+    const key = `${r.network}:${c.fx.intent.uuid}`;
+    const done = this.store.get(key);
+    if (done) return done;
+    const prior = this.inflight.get(key);
     if (prior) return prior;
     const p = this.submit(r, c).catch(
       (): SettleResponse => ({
@@ -209,10 +226,11 @@ export class FxFacilitator {
         network: r.network,
       }),
     );
-    this.settled.set(uuid, p);
+    this.inflight.set(key, p);
     // Transient errors may be retried; every other outcome is final for this intent.
     p.then((res) => {
-      if (res.errorReason?.startsWith("unexpected_")) this.settled.delete(uuid);
+      if (!res.errorReason?.startsWith("unexpected_")) this.store.put(key, res);
+      this.inflight.delete(key);
     });
     return p;
   }

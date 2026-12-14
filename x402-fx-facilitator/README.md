@@ -8,7 +8,7 @@ asked for**, or nothing moves. Sera settles the swap and the delivery in one on-
 - EVM / Sera binding: [`../x402/fx/scheme_fx_evm.md`](../x402/fx/scheme_fx_evm.md)
 - Upstream proposal text: [`../x402/fx/UPSTREAM.md`](../x402/fx/UPSTREAM.md)
 
-**Status:** v0.1.0. Unit-tested against a fake Sera API (30 tests). Not yet run end to end on
+**Status:** v0.2.0. Unit-tested against a fake Sera API (36 tests). Not yet run end to end on
 Sepolia. Sera runs on Ethereum mainnet and Sepolia only, so those are the only networks.
 
 ## How a payment works
@@ -49,14 +49,18 @@ npm test
 npm start             # Sepolia, 127.0.0.1:8403
 ```
 
-| Env                  | Default              | Notes                                                                       |
-| -------------------- | -------------------- | --------------------------------------------------------------------------- |
-| `FX_NETWORKS`        | `eip155:11155111`    | add `eip155:1` only with `FX_MAINNET_ACK=true`                              |
-| `SERA_API_<chainId>` | Sera's public API    | override per chain                                                          |
-| `RPC_URL_<chainId>`  | unset                | enables EIP-1271 wallets, balance checks and on-chain delivery confirmation |
-| `SERA_API_KEY`       | unset                | `key:secret`, only to look up the settlement tx hash via `/fills`           |
-| `FX_SETTLE_TOKEN`    | unset                | bearer required on `/settle`                                                |
-| `HOST` / `PORT`      | `127.0.0.1` / `8403` |                                                                             |
+| Env                   | Default              | Notes                                                                       |
+| --------------------- | -------------------- | --------------------------------------------------------------------------- |
+| `FX_NETWORKS`         | `eip155:11155111`    | add `eip155:1` only with `FX_MAINNET_ACK=true`                              |
+| `SERA_API_<chainId>`  | Sera's public API    | override per chain                                                          |
+| `RPC_URL_<chainId>`   | unset                | enables EIP-1271 wallets, balance checks and on-chain delivery confirmation |
+| `SERA_API_KEY`        | unset                | `key:secret`, only to look up the settlement tx hash via `/fills`           |
+| `FX_STATE_DB`         | unset (memory)       | SQLite path for settle results; required on mainnet                         |
+| `FX_QUOTE_TOKEN`      | unset                | bearer required on `/fx/quote`                                              |
+| `FX_QUOTE_PER_MINUTE` | `30`                 | per-IP limit on `/fx/quote`                                                 |
+| `FX_TRUST_PROXY`      | unset                | `true` to read the client IP from `X-Forwarded-For`                         |
+| `FX_SETTLE_TOKEN`     | unset                | bearer required on `/settle`                                                |
+| `HOST` / `PORT`       | `127.0.0.1` / `8403` |                                                                             |
 
 ### Payer side
 
@@ -81,8 +85,10 @@ RPC_URL_11155111=https://... npm run e2e:sepolia
 - **Settlement tx hash.** `POST /swap` may return only a `trade_id`. The facilitator looks the hash
   up via `/fills` when `SERA_API_KEY` is set, and otherwise returns `settlement_pending`. Confirm the
   real response shape on Sepolia.
-- **Idempotency store** is in memory. Sera also enforces single use on-chain, so a restart cannot
-  cause a double payment, only a lost cached response.
+- **Payment size.** On Ethereum mainnet gas makes `fx` suit payments of a few dollars and up.
+  Verify rejects inputs below Sera's minimum trade size (`fx_amount_below_minimum`), and
+  `/fx/quote` refuses when gas is over 10% of the payment (`fx_gas_too_high`) and returns the
+  rate and gas in `cost` so the payer sees them before signing.
 - **Allowance check.** Verify checks balances but not the ERC-20 allowance; Sera returns
   `ALLOWANCE_INSUFFICIENT` at settle (mapped to `insufficient_funds`).
 - **Cross-chain.** Payers on Base cannot use this yet; Sera settles on Ethereum only.

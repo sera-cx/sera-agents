@@ -11,6 +11,13 @@ export interface SeraConfig {
   sor_address?: string;
 }
 
+export interface SeraToken {
+  symbol: string;
+  address: string;
+  decimals: number;
+  min_trade_amount_raw?: string;
+}
+
 export interface SeraQuote {
   uuid: string;
   route_params: Intent;
@@ -76,6 +83,27 @@ export class SeraClient {
       throw new SeraApiError(res.status, json?.error_code, String(json?.detail ?? res.statusText));
     }
     return json as T;
+  }
+
+  private tokens?: { at: number; p: Promise<SeraToken[]> };
+
+  /** GET /tokens, cached for 10 minutes. */
+  getTokens(): Promise<SeraToken[]> {
+    const now = Date.now();
+    if (!this.tokens || now - this.tokens.at > 600_000) {
+      const p = this.call<{ tokens: SeraToken[] }>("GET", "/tokens").then((r) => r.tokens ?? []);
+      this.tokens = { at: now, p };
+      p.catch(() => {
+        this.tokens = undefined;
+      });
+    }
+    return this.tokens.p;
+  }
+
+  /** Venue minimum for selling `token`, in atomic units; 0n if Sera lists none. */
+  async minTradeRaw(token: string): Promise<bigint> {
+    const t = (await this.getTokens()).find((x) => x.address.toLowerCase() === token.toLowerCase());
+    return t?.min_trade_amount_raw ? BigInt(t.min_trade_amount_raw) : 0n;
   }
 
   getConfig(): Promise<SeraConfig> {
