@@ -2,13 +2,13 @@
 
 Small, open-source apps built on Sera for the **Explore** tab of the Sera app. Fork one, change it, ship it on your own subdomain.
 
-| App | What it does | Folder | Assistant setup tool |
-| --- | --- | --- | --- |
-| **Gaji** | Payroll for small teams: each person paid in their own currency on payday | [`payroll/`](payroll) | `gaji_create_payroll_plan` |
-| **Kongsi** | Split a bill; everyone pays their share in any stablecoin | [`split-bills/`](split-bills) | `kongsi_create_split_bill` |
-| **Pulang** | Send money home in your family's currency | [`send-home/`](send-home) | `pulang_prepare_send` |
-| **Invois** | Invoices anyone can pay from any stablecoin | [`invoices/`](invoices) | `invois_create_invoice` |
-| Kedai Pay | Shop checkout, payment links and QR (already open source) | [sera-cx/sera-pay](https://github.com/sera-cx/sera-pay) | |
+| App        | What it does                                                              | Folder                                                  | Assistant setup tool       |
+| ---------- | ------------------------------------------------------------------------- | ------------------------------------------------------- | -------------------------- |
+| **Gaji**   | Payroll for small teams: each person paid in their own currency on payday | [`payroll/`](payroll)                                   | `gaji_create_payroll_plan` |
+| **Kongsi** | Split a bill; everyone pays their share in any stablecoin                 | [`split-bills/`](split-bills)                           | `kongsi_create_split_bill` |
+| **Pulang** | Send money home in your family's currency                                 | [`send-home/`](send-home)                               | `pulang_prepare_send`      |
+| **Invois** | Invoices anyone can pay from any stablecoin                               | [`invoices/`](invoices)                                 | `invois_create_invoice`    |
+| Kedai Pay  | Shop checkout, payment links and QR (already open source)                 | [sera-cx/sera-pay](https://github.com/sera-cx/sera-pay) |                            |
 
 [`catalog.json`](catalog.json) is the Explore listing for all of them.
 
@@ -23,11 +23,11 @@ Small, open-source apps built on Sera for the **Explore** tab of the Sera app. F
 
 ## Wallet: three modes, no code changes
 
-| Mode | When | Connect step |
-| --- | --- | --- |
-| In the Sera app | The app's web view injects an EIP-1193 provider (`window.ethereum.isSera`, or sets `window.__SERA_HOST__`, or opens the URL with `?embed=1`) | None. The user's Sera wallet is already connected |
-| Browser | `NEXT_PUBLIC_PRIVY_APP_ID` is set | Sera sign-in (Privy, same app as the Sera wallet) |
-| Demo | Neither, or `?demo=1` | None. Real Sera quotes for a sample wallet; signing is simulated |
+| Mode            | When                                                                                                                                         | Connect step                                                     |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| In the Sera app | The app's web view injects an EIP-1193 provider (`window.ethereum.isSera`, or sets `window.__SERA_HOST__`, or opens the URL with `?embed=1`) | None. The user's Sera wallet is already connected                |
+| Browser         | `NEXT_PUBLIC_PRIVY_APP_ID` is set                                                                                                            | Sera sign-in (Privy, same app as the Sera wallet)                |
+| Demo            | Neither, or `?demo=1`                                                                                                                        | None. Real Sera quotes for a sample wallet; signing is simulated |
 
 ## Run one
 
