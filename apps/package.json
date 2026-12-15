@@ -1,0 +1,26 @@
+{
+  "name": "sera-apps",
+  "private": true,
+  "description": "Open-source starter apps built on Sera. Each one is a small web app that moves money only through Sera, never holds funds or keys, and can run inside the Sera mobile app.",
+  "workspaces": [
+    "kit",
+    "payroll",
+    "split-bills",
+    "send-home",
+    "invoices",
+    "mcp"
+  ],
+  "scripts": {
+    "dev:payroll": "npm run dev -w payroll",
+    "dev:split": "npm run dev -w split-bills",
+    "dev:send-home": "npm run dev -w send-home",
+    "dev:invoices": "npm run dev -w invoices",
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "SEE LICENSE IN ../LICENSE"
+}
