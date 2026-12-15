@@ -54,10 +54,12 @@ Pick the least privileged integration that solves the task.
 | Rates, corridors, and a settlement intent | The hosted, keyless MCP gateway at `https://agents.sera.cx/mcp` |
 | Treasury, orders, or execution workflows | A locally run or self-hosted [`sera-mcp`](https://github.com/sera-cx/sera-mcp) with an explicit signer mode and policy |
 | A new AI-agent product | One of the [`sera-agents` templates](https://github.com/sera-cx/sera-agents/tree/main/templates) |
-| Machine-to-machine 402 payment flow | Self-host [`x402-service`](https://github.com/sera-cx/sera-agents/tree/main/x402-service); demo mode is local-only |
+| Machine-to-machine 402 payment flow | Sera FX402 (x402 `fx` scheme): hosted facilitator `https://agents.sera.cx/fx402/` (Sepolia trial), package [`sera-x402-fx`](https://github.com/sera-cx/sera-agents/tree/main/x402-fx-facilitator). Or self-host [`x402-service`](https://github.com/sera-cx/sera-agents/tree/main/x402-service); demo mode is local-only |
 
 Do not describe `https://agents.sera.cx/x402/*` as a hosted API. The public host
-provides the static site and keyless MCP gateway; x402 is self-hosted.
+provides the static site, the keyless MCP gateway and the Sera FX402 facilitator at
+`https://agents.sera.cx/fx402/` (Sepolia trial; payers sign, the facilitator holds
+no keys). The older `x402-service` is self-hosted.
 
 ## Safe operating rules
 

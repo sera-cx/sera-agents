@@ -12,7 +12,7 @@ asked for.
 | Checkout or payment link | A swap whose `recipient` is the merchant. The payer signs one EIP-712 `Intent`; no gas is needed |
 | Invoice payer | `sera.pay_invoice` finds the cheapest source token, then the same swap-to-merchant |
 | Same-token payment | A plain ERC-20 transfer (`sera.build_transfer` then `sera.send_transfer`); the payer needs ETH for gas |
-| Paid API (machine to machine) | The self-hosted x402 service in `x402-service/` |
+| Paid API (machine to machine) | Sera FX402: the x402 `fx` scheme. Seller prices in its own token, buyer pays in any stablecoin; hosted facilitator at `https://agents.sera.cx/fx402/` (Sepolia trial), package `sera-x402-fx` |
 
 ## Where to read
 
@@ -48,6 +48,28 @@ Tool calls:
 
 Expected result: the merchant's wallet receives at least 50 XSGD, and
 `settlement_status` shows the trade as filled.
+
+## Recipe: sell or buy an API with Sera FX402 (Sepolia)
+
+Seller (Express, any x402 v2 server):
+
+```ts
+import { FxEvmServerScheme } from "sera-x402-fx";
+// accepts: [{ scheme: "fx", network: "eip155:11155111", asset: MYRT, amount: "5000000", payTo }]
+// facilitator: https://agents.sera.cx/fx402/
+```
+
+Buyer (agent):
+
+```ts
+import { payWithFx } from "sera-x402-fx";
+const { response } = await payWithFx(url, {}, { wallet, inputToken: USDC, approve: showCostAndConfirm });
+```
+
+`approve` receives the quote (input amount, rate, gas) before anything is
+signed. The payer uses the official Sera API and refuses a quote that does not
+pay `payTo` at least `amount` of `asset`. Full walkthrough:
+<https://agents.sera.cx/docs/tutorials/fx402.html>.
 
 ## Gotchas
 

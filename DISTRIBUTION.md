@@ -128,3 +128,19 @@ gh repo edit sera-cx/sera-agents --add-topic mcp --add-topic ai-agents --add-top
 6. **Smithery `runtime: remote`** — validate the `smithery.yaml` shape against smithery.ai/docs at submission (schema churns).
 7. **Docker MCP Registry** — uses its own `server.yaml` format (read `docker/mcp-registry` CONTRIBUTING).
 8. **VS Code deeplink** — ship both `vscode:` and `vscode-insiders:` buttons.
+
+---
+
+## Sera FX402 (x402 `fx` scheme)
+
+| Venue | Type | Status / asset |
+|---|---|---|
+| agents.sera.cx `/fx402/` hosted facilitator | [repo]+[account] | compose service + Caddy route merged; VM owner runs `docker compose up -d` |
+| npm `sera-x402-fx` | [repo]+[account] | publish workflow merged; needs `NPM_TOKEN` secret, then run the workflow |
+| x402 spec discussion (`x402-foundation/x402` issue) | [account] | text in `x402/fx/UPSTREAM.md`; posted from a maintainer account |
+| x402 docs Facilitators table (`docs/dev-tools/facilitators.md`) | [account] PR | production-only list: submit after mainnet |
+| x402scan.com | [account] | register `https://agents.sera.cx/fx402/` once live |
+| awesome-x402 lists | [account] PR | one line under Facilitators |
+| x402 Slack | [account] | share the spec issue |
+| GitHub topics `x402`, `x402-facilitator`, `fx402` on sera-agents | [repo] | `gh repo edit sera-cx/sera-agents --add-topic x402,x402-facilitator,fx402` |
+| llms.txt, agent card, sera-protocol skill | [repo] | FX402 entries shipped |
