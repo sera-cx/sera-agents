@@ -51,8 +51,7 @@ function gasOf(q: SeraQuote): { inInput?: string; usd?: string } {
   const raw = (v: unknown) => (v != null && /^\d+$/.test(String(v)) ? String(v) : undefined);
   const str = (v: unknown) => (v == null ? undefined : String(v));
   return {
-    inInput:
-      raw(qb.gas_cost_input_token) ?? raw(fb.gas_cost_raw) ?? raw(fb.gas_cost_from_token),
+    inInput: raw(qb.gas_cost_input_token) ?? raw(fb.gas_cost_raw) ?? raw(fb.gas_cost_from_token),
     usd: str(fb.gas_cost_usd) ?? str(qb.gas_cost_usd),
   };
 }

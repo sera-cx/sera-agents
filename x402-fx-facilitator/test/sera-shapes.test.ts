@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SeraApiError, SeraClient, mapSeraError } from "../src/sera.js";
+import { mapSeraError, SeraApiError, SeraClient } from "../src/sera.js";
 
 const API = "https://sera.test/api/v1";
 const client = (res: Response) => new SeraClient(API, { fetch: async () => res });
@@ -17,7 +17,9 @@ describe("Sera error bodies", () => {
   });
 
   it("still reads the flat {detail, error_code} shape", async () => {
-    const c = client(Response.json({ detail: "stale", error_code: "QUOTE_STALE" }, { status: 400 }));
+    const c = client(
+      Response.json({ detail: "stale", error_code: "QUOTE_STALE" }, { status: 400 }),
+    );
     const e = await c.swap({ uuid: "u", signature: "0x" }).catch((x) => x);
     expect(e.errorCode).toBe("QUOTE_STALE");
     expect(e.message).toBe("stale");

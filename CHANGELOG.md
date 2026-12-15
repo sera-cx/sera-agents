@@ -4,6 +4,14 @@ All notable changes to `sera-agents` are documented in this file.
 
 ## [Unreleased]
 
+### Added — FX402 launch
+- npm package `sera-x402-fx` v0.4.0 (was the private `x402-fx-facilitator` workspace): library exports, `sera-x402-fx-facilitator` CLI, publish workflow on tag `sera-x402-fx-v*` (needs `NPM_TOKEN`).
+- `payWithFx(url, init, { wallet, inputToken, approve })`: one-call payer for assistants (402 → quote → approve → sign → retry). Uses the official Sera API per network, not the seller's.
+- Payer refuses to sign a quote that does not pay `payTo` at least `amount` of `asset` from the chosen token (`createFxPayment`); optional `approve` hook (`PaymentDeclinedError`).
+- "Settlement by Sera.cx" label in `/supported` and settle `extra.fx.settlement`.
+- Hosting: Dockerfile, GHCR image workflow, `fx402` compose service, Caddy route `agents.sera.cx/fx402/` (Sepolia by default).
+- Docs: Tutorial 07 (`docs/tutorials/fx402.html`), trial disclaimer in READMEs and the tutorial. 50 tests.
+
 ### Added — FX402 follow-ups
 - `x402-fx-facilitator` v0.3.0: sanctions screening of payer and `payTo` (`fx_address_blocked`; Chainalysis Sanctions Oracle required on mainnet, optional `FX_DENYLIST_FILE`); EIP-6492 signatures rejected as `invalid_fx_evm_undeployed_wallet`; `@x402/core` adapters `FxEvmClientScheme`, `FxEvmServerScheme` (authorization + upfront), `FxEvmFacilitatorScheme`; settle details moved to `extra.fx`; Sera accepting the intent counts as settled (`transaction` = tx hash or `sera:trade:<id>`), no `/fills` lookup or `SERA_API_KEY`. 45 tests.
 - `examples/fx402-seller`: paid endpoint priced in the seller's token, plus a buyer script.

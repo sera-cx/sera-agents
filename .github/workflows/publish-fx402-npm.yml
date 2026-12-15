@@ -1,0 +1,34 @@
+name: publish sera-x402-fx to npm
+
+# Runs when a tag like sera-x402-fx-v0.4.0 is pushed. Needs the NPM_TOKEN repo
+# secret (an npm automation token for an account that can publish sera-x402-fx).
+on:
+  push:
+    tags: ["sera-x402-fx-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write # npm provenance
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 20
+          registry-url: https://registry.npmjs.org
+      - run: npm ci --no-audit --no-fund
+      - name: Tag matches package version
+        run: |
+          v=$(node -p "require('./x402-fx-facilitator/package.json').version")
+          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME}" != "sera-x402-fx-v${v}" ]; then
+            echo "tag ${GITHUB_REF_NAME} does not match version ${v}"; exit 1
+          fi
+      - run: npm publish --workspace=sera-x402-fx --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

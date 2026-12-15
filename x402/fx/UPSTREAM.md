@@ -1,11 +1,12 @@
-# Upstreaming `fx` to coinbase/x402
+# Upstreaming `fx` to x402
 
-Not submitted yet. Needs a go-ahead before anything is posted publicly.
+The upstream repo is now `x402-foundation/x402` (`coinbase/x402` redirects). Approved for posting; the issue
+is opened from a maintainer's own GitHub account.
 
 ## Before submitting
 
-- [ ] Sepolia end-to-end run settles, with the transaction linked below (`npm run e2e:sepolia`).
-- [ ] Legal view on converting currency for third-party payments (MY, SG, EU/MiCA) and on
+- [x] Settlement model: Sera accepting the signed intent counts as settled (tracked at the sera.cx level).
+- [ ] (In progress, not blocking the discussion issue) Legal view on converting currency for third-party payments (MY, SG, EU/MiCA) and on
       sanctions screening in the facilitator.
 - [x] Payment size and cost: minimum trade size, gas share limit, cost shown before signing.
 - [x] Venue-neutral framing: venues are `assetTransferMethod`s; Sera-only execution stated openly.
@@ -16,7 +17,7 @@ Not submitted yet. Needs a go-ahead before anything is posted publicly.
 
 The x402 specs guide (`specs/CONTRIBUTING.md`) asks for a discussion before a spec PR. Steps:
 
-1. Open an issue on `coinbase/x402` with the text under **Discussion** below.
+1. Open an issue on `x402-foundation/x402` with the text under **Discussion** below.
 2. Once maintainers respond, open a PR that adds:
    - `specs/schemes/fx/scheme_fx.md` (copy of [`scheme_fx.md`](./scheme_fx.md))
    - `specs/schemes/fx/scheme_fx_evm.md` (copy of [`scheme_fx_evm.md`](./scheme_fx_evm.md))
@@ -52,7 +53,8 @@ settlement. A server can offer several venues in `accepts`.
 **First venue.** EVM, `assetTransferMethod: "sera-intent"`, settled by Sera's on-chain order
 book router (CertiK-audited) on Ethereum and Sepolia. Any facilitator can verify and submit, but
 only Sera's executor can execute, which the spec states openly: Sera can delay or refuse a
-payment, not change it. The relayer pays gas, so the facilitator holds no keys. We would welcome
+payment, not change it. The relayer pays gas, so the facilitator holds no keys. Settlement is
+reported when the venue accepts the signed intent (`transaction` is the tx hash or a venue trade id). We would welcome
 other intent venues as additional methods.
 
 **Cost.** A swap costs more to settle than a transfer. The spec requires facilitators to reject
@@ -60,5 +62,5 @@ inputs below the venue's minimum and quoters to show rate, fee and gas before si
 recommends refusing quotes where gas exceeds 10% of the payment. On Ethereum mainnet `fx` suits
 payments of a few dollars and up, not sub-cent calls.
 
-**Reference implementation.** Open source facilitator with `/verify`, `/settle`, `/supported`:
+**Reference implementation.** Source-available facilitator (Sera.cx Settlement Licence; free to use and host, swaps settle on Sera) with `/verify`, `/settle`, `/supported`:
 https://github.com/sera-cx/sera-agents/tree/main/x402-fx-facilitator

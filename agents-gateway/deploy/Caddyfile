@@ -72,6 +72,24 @@ agents.sera.cx {
 		}
 	}
 
+	# Sera FX402 facilitator (x402 `fx` scheme): /fx402/supported, /fx402/verify,
+	# /fx402/settle, /fx402/fx/quote, /fx402/health. The prefix is stripped.
+	handle_path /fx402/* {
+		rate_limit {
+			zone fx402 {
+				key    {remote_host}
+				events 120
+				window 1m
+			}
+		}
+		reverse_proxy fx402:8403 {
+			header_up X-Forwarded-For {remote_host}
+			health_uri      /health
+			health_interval 10s
+			health_timeout  2s
+		}
+	}
+
 	# Everything else — static landing page + /docs/*.
 	handle {
 		reverse_proxy static:80

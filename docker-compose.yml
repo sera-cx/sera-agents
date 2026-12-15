@@ -82,6 +82,47 @@ services:
         max-size: "10m"
         max-file: "3"
 
+  # Sera FX402 facilitator (x402 scheme `fx`), served at agents.sera.cx/fx402/*.
+  # Keyless: no private key, no funds. Testnet (Sepolia) by default; mainnet
+  # needs FX_NETWORKS=eip155:1, FX_MAINNET_ACK=true and RPC_URL_1 (sanctions
+  # screening), see x402-fx-facilitator/README.md.
+  fx402:
+    image: ghcr.io/sera-cx/sera-x402-fx:${FX402_IMAGE_TAG:-latest}
+    pull_policy: always
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      - fx402_data:/data
+    expose:
+      - "8403"
+    networks:
+      - edge
+    environment:
+      FX_NETWORKS: ${FX_NETWORKS:-eip155:11155111}
+      FX_MAINNET_ACK: ${FX_MAINNET_ACK:-}
+      FX_STATE_DB: /data/fx402.db
+      FX_TRUST_PROXY: "true"
+      FX_QUOTE_PER_MINUTE: ${FX_QUOTE_PER_MINUTE:-30}
+      RPC_URL_1: ${RPC_URL_1:-}
+      RPC_URL_11155111: ${RPC_URL_11155111:-}
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O-", "http://127.0.0.1:8403/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
   # mcp.sera.cx: signed-in MCP + "Sign in with Sera". Opt-in profile, so a plain
   # `docker compose up -d` on the agents.sera.cx host does not start it until its
   # secrets are set. Start with: docker compose --profile account up -d
@@ -195,6 +236,8 @@ services:
         condition: service_started
       gateway:
         condition: service_started
+      fx402:
+        condition: service_started
     logging:
       driver: json-file
       options:
@@ -209,6 +252,7 @@ networks:
     internal: true
 
 volumes:
+  fx402_data:
   caddy_data:
   caddy_config:
   account_db_data:
