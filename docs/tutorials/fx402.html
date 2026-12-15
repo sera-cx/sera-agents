@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sera FX402 — get paid in your currency over x402</title>
+  <meta name="theme-color" content="#06070A" />
+  <meta name="description" content="Sera FX402: price your API in your own stablecoin. Agents pay in any stablecoin; you receive the exact token and amount you asked for, settled by Sera.cx." />
+  <meta name="author" content="Sera Protocol" />
+  <link rel="canonical" href="https://agents.sera.cx/docs/tutorials/fx402.html" />
+
+  <!-- Favicon -->
+    <link rel="icon" type="image/png" sizes="32x32" href="../../favicon-32.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="../../apple-touch-icon.png" />
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Sera for Agents" />
+  <meta property="og:title" content="Sera FX402 — get paid in your currency over x402" />
+  <meta property="og:description" content="Sera FX402: price your API in your own stablecoin. Agents pay in any stablecoin; you receive the exact token and amount you asked for, settled by Sera.cx." />
+  <meta property="og:url" content="https://agents.sera.cx/docs/tutorials/fx402.html" />
+  <meta property="og:image" content="https://agents.sera.cx/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Sera for Agents — multi-currency settlement for AI agents" />
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Sera FX402 — get paid in your currency over x402" />
+  <meta name="twitter:description" content="Sera FX402: price your API in your own stablecoin. Agents pay in any stablecoin; you receive the exact token and amount you asked for, settled by Sera.cx." />
+  <meta name="twitter:image" content="https://agents.sera.cx/og-image.png" />
+  <!-- Self-hosted fonts (see assets/css/fonts.css). Replaces the Google
+       Fonts stylesheet + preconnects, which were the last third-party
+       origins on the page and the last reason the CSP could not be
+       style-src 'self' / font-src 'self'. Preloads stand in for the
+       preconnects they replace. -->
+  <link rel="preload" href="/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/css/fonts.css" />
+
+  <!-- Compiled at build time (npm run build:css); replaces the Play CDN
+       and the inline tailwind.config, so the page needs no third-party
+       script and no inline script or style blocks. -->
+  <link rel="stylesheet" href="/assets/tailwind.css" />
+  <link rel="stylesheet" href="/assets/css/docs-tutorials-fx402.css" />
+</head>
+<body class="font-sans antialiased">
+
+  <header class="fixed top-0 inset-x-0 z-50 glass border-b border-white/5">
+    <div class="max-w-7xl mx-auto px-5 lg:px-6 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-5">
+        <a href="../../" class="flex items-center gap-2.5">
+          <img src="../../logo.png" alt="Sera" class="w-7 h-7 rounded-md" />
+          <span class="font-semibold tracking-tight">Sera <span class="text-chalk-500 font-normal">for Agents</span></span>
+        </a>
+        <span class="text-chalk-500">/</span>
+        <a href="../" class="text-sm text-chalk-300 hover:text-chalk-50">Docs</a>
+        <span class="text-chalk-500">/</span>
+        <a href="index.html" class="text-sm text-chalk-300 hover:text-chalk-50">Tutorials</a>
+        <span class="text-chalk-500">/</span>
+        <span class="text-sm text-chalk-300">FX402</span>
+      </div>
+      <a href="../../#install" class="hidden sm:inline-block text-sm bg-accent-500 text-ink-950 font-semibold px-4 py-2 rounded-lg hover:bg-accent-400 transition">Get started</a>
+    </div>
+  </header>
+
+  <div class="max-w-7xl mx-auto px-5 lg:px-6 grid lg:grid-cols-[240px_minmax(0,1fr)] gap-10 pt-28 pb-24">
+
+    <aside class="sidebar lg:sticky lg:top-20 self-start">
+      <div class="group-label">Get started</div>
+      <a href="../index.html">Overview</a>
+      <a href="../architecture.html">Architecture</a>
+      <a href="../concepts.html">Concepts</a>
+      <div class="group-label">Build</div>
+      <a href="index.html">Tutorials</a>
+      <a href="cross-border-payment-widget.html" class="pl-5 text-[12.5px]">→ Payment widget</a>
+      <a href="fx-trading-dashboard.html" class="pl-5 text-[12.5px]">→ Trading dashboard</a>
+      <a href="prediction-market.html" class="pl-5 text-[12.5px]">→ Prediction market</a>
+      <a href="treasury-rebalancer.html" class="pl-5 text-[12.5px]">→ Treasury rebalancer</a>
+      <a href="x402-paid-api.html" class="pl-5 text-[12.5px]">→ x402-paid API</a>
+      <a href="fx402.html" class="active pl-5 text-[12.5px]">→ FX402 (any currency)</a>
+      <a href="ai-agent.html" class="pl-5 text-[12.5px]">→ AI agent</a>
+      <a href="../recipes.html">Recipes</a>
+      <div class="group-label">Reference</div>
+      <a href="../api/">API reference (55)</a>
+    </aside>
+
+    <main class="prose max-w-3xl">
+      <div class="text-xs font-mono uppercase tracking-widest text-accent-400 mb-3">Tutorial 07</div>
+      <h1 class="text-4xl sm:text-5xl font-bold gradient-text leading-tight mb-4">Sera FX402.</h1>
+      <p class="text-lg text-chalk-300">Price your API in your own currency. With the x402 <code class="text-base">fx</code> scheme, an agent pays in any stablecoin it holds, and you receive the exact token and amount you asked for, or nothing moves. Sera swaps and delivers in one on-chain transaction. Settlement by Sera.cx.</p>
+
+      <div class="my-6">
+        <span class="meta-pill">15 min</span>
+        <span class="meta-pill">x402 v2</span>
+        <span class="meta-pill">scheme: fx</span>
+        <span class="meta-pill">Ethereum · Sepolia</span>
+      </div>
+
+      <div class="callout">
+        <div class="callout-label">Trial software</div>
+        <p class="text-chalk-300 m-0">Sera FX402 is offered as-is, on a trial basis. You are responsible for your own transactions and for complying with the laws that apply to you. Start on Sepolia.</p>
+      </div>
+
+      <h2 class="gradient-text">How it works</h2>
+      <div class="codeblock">
+<pre><code><span class="text-chalk-500"># 1. Your API answers 402 with an fx requirement</span>
+GET /report
+→ 402  PAYMENT-REQUIRED: { "accepts": [{
+      "scheme": "fx", "network": "eip155:11155111",
+      "asset": "&lt;EURC&gt;", "amount": "2000000",   <span class="text-chalk-500"># you get 2.00 EURC</span>
+      "payTo": "0xYou", "maxTimeoutSeconds": 120,
+      "extra": { "assetTransferMethod": "sera-intent" } }] }
+
+<span class="text-chalk-500"># 2. The agent gets a Sera quote for its own token (e.g. USDC)</span>
+<span class="text-chalk-500">#    and signs one Sera Intent: recipient = you, output = EURC, min output = 2.00</span>
+
+<span class="text-chalk-500"># 3. The agent retries with PAYMENT-SIGNATURE</span>
+<span class="text-chalk-500"># 4. Facilitator verifies; your handler runs; Sera settles the swap to you</span>
+→ 200  PAYMENT-RESPONSE: { "success": true, "extra": { "fx": { "settlement": "Settlement by Sera.cx" } } }</code></pre>
+      </div>
+
+      <h2 class="gradient-text">Sell: charge in your token</h2>
+      <h3><span class="step-num">1</span>Run the facilitator</h3>
+      <div class="codeblock">
+<pre><code>npm install sera-x402-fx
+npx sera-x402-fx-facilitator          <span class="text-chalk-500"># Sepolia, 127.0.0.1:8403</span></code></pre>
+      </div>
+      <p>It holds no private key and no funds. Sera's relayer pays gas and folds it into the quote.</p>
+
+      <h3><span class="step-num">2</span>Register the scheme on your x402 server</h3>
+      <div class="codeblock">
+<pre><code>import { FxEvmServerScheme } from "sera-x402-fx";
+
+server.register("eip155:11155111", new FxEvmServerScheme({
+  defaultAsset: { address: EURC, decimals: 6 },  <span class="text-chalk-500"># what you want to receive</span>
+  paymentFlow: "upfront",                         <span class="text-chalk-500"># optional: settle before slow handlers</span>
+}));</code></pre>
+      </div>
+      <p>Prefer no SDK? <code>examples/fx402-seller</code> in the sera-agents repo is a complete Hono seller in about 100 lines.</p>
+
+      <h2 class="gradient-text">Buy: pay in what you hold</h2>
+      <div class="codeblock">
+<pre><code>import { FxEvmClientScheme, SeraClient } from "sera-x402-fx";
+
+client.register("eip155:11155111", new FxEvmClientScheme({
+  wallet,                                            <span class="text-chalk-500"># any viem wallet: Privy, Safe, local key</span>
+  sera: new SeraClient("https://api-testnet.sera.cx/api/v1"),
+  payWith: [USDC, USDT],                             <span class="text-chalk-500"># first accepted token is used</span>
+}));</code></pre>
+      </div>
+      <p>No ETH is needed when the token supports permits. Agents with spending limits can use the Privy policy in <code>x402/fx/WALLETS.md</code>.</p>
+
+      <h2 class="gradient-text">Good to know</h2>
+      <ul>
+        <li><strong>Size.</strong> Each payment is a swap with a gas cost of about $1 on Ethereum, so FX402 suits payments of a few dollars and up. Quotes are refused when gas is over 10% of the payment.</li>
+        <li><strong>Amount.</strong> You receive at least what you asked for, sometimes up to 0.5% more, never less.</li>
+        <li><strong>Safety.</strong> Recipient, token, minimum and spend cap are all in the buyer's signature and enforced on-chain. The facilitator can refuse a payment, never redirect it. Payer and seller are screened against sanctions lists.</li>
+        <li><strong>Spec.</strong> <code>x402/fx/scheme_fx.md</code> and <code>scheme_fx_evm.md</code> in the sera-agents repo.</li>
+      </ul>
+    </main>
+  </div>
+
+  <footer class="border-t border-white/5 py-10">
+    <div class="max-w-7xl mx-auto px-5 lg:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-chalk-500">
+      <div class="font-mono">v0.8.3 · MIT · 55 tools live</div>
+      <div>Built on <a href="https://docs.sera.cx" target="_blank" class="hover:text-chalk-300">Sera Protocol</a>.</div>
+    </div>
+  </footer>
+</body>
+</html>

@@ -26,6 +26,9 @@ import {
   type VerifyResponse,
 } from "./types.js";
 
+/** Shown wherever settlement is reported (Sera.cx Settlement Licence §2). */
+export const SETTLEMENT_LABEL = "Settlement by Sera.cx";
+
 const ERC6492_MAGIC = "6492".repeat(16);
 
 export interface NetworkBackend {
@@ -71,6 +74,7 @@ export class FxFacilitator {
         network,
         extra: {
           assetTransferMethod: ATM_SERA_INTENT,
+          settlement: SETTLEMENT_LABEL,
           seraApi: this.backends.get(network)!.sera.baseUrl,
         },
       })),
@@ -319,7 +323,9 @@ export class FxFacilitator {
       transaction: tx,
       network: r.network,
       amount: outputAmount,
-      extra: { fx: { ...fxInfo, outputAmount, tradeId: res.trade_id } },
+      extra: {
+        fx: { ...fxInfo, outputAmount, tradeId: res.trade_id, settlement: SETTLEMENT_LABEL },
+      },
     };
   }
 }

@@ -1,14 +1,51 @@
 {
-  "name": "sera-x402-fx-facilitator",
-  "version": "0.3.0",
-  "private": true,
+  "name": "sera-x402-fx",
+  "version": "0.4.0",
   "type": "module",
-  "description": "x402 facilitator for the `fx` scheme (Sera FX402): payer pays in any stablecoin, seller receives an exact amount of the token they chose, settled atomically by Sera.",
+  "description": "Sera FX402: the x402 `fx` scheme. Buyers pay in any stablecoin; sellers receive the exact token and amount they asked for, settled by Sera. Facilitator, payer helper and @x402/core adapters.",
+  "keywords": [
+    "x402",
+    "fx",
+    "stablecoin",
+    "payments",
+    "agents",
+    "sera"
+  ],
+  "license": "SEE LICENSE IN LICENSE",
+  "homepage": "https://github.com/sera-cx/sera-agents/tree/main/x402-fx-facilitator",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sera-cx/sera-agents.git",
+    "directory": "x402-fx-facilitator"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "bin": {
+    "sera-x402-fx-facilitator": "./dist/main.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "tsx src/main.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "e2e:sepolia": "tsx scripts/sepolia-e2e.ts"
+    "e2e:sepolia": "tsx scripts/sepolia-e2e.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "prepublishOnly": "npm run build && npm test",
+    "prepack": "cp ../LICENSE LICENSE",
+    "postpack": "rm -f LICENSE"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.11",
@@ -16,6 +53,14 @@
     "hono": "^4.6.0",
     "viem": "^2.58.8",
     "zod": "^4.6.7"
+  },
+  "peerDependencies": {
+    "@x402/core": "^2.34.0"
+  },
+  "peerDependenciesMeta": {
+    "@x402/core": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@types/better-sqlite3": "^7.6.13",

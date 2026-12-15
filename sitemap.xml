@@ -14,5 +14,6 @@
   <url><loc>https://agents.sera.cx/docs/tutorials/prediction-market.html</loc><priority>0.8</priority></url>
   <url><loc>https://agents.sera.cx/docs/tutorials/treasury-rebalancer.html</loc><priority>0.8</priority></url>
   <url><loc>https://agents.sera.cx/docs/tutorials/x402-paid-api.html</loc><priority>0.8</priority></url>
+  <url><loc>https://agents.sera.cx/docs/tutorials/fx402.html</loc><priority>0.8</priority></url>
   <url><loc>https://agents.sera.cx/docs/tutorials/ai-agent.html</loc><priority>0.8</priority></url>
 </urlset>
