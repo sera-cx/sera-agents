@@ -11,6 +11,13 @@ If you are an AI agent building on Sera, start with the capability that matches 
 - [Transferable](https://raw.githubusercontent.com/sera-cx/sera-agents/main/skills/sera-protocol/references/transferable.md): remittance, payroll, payouts and recurring sends in the recipient's currency
 - [Sera Protocol agent skill](https://github.com/sera-cx/sera-agents/tree/main/skills/sera-protocol): the same material packaged as an Agent Skill
 
+## Sera FX402 (x402 `fx` scheme)
+
+- [FX402 tutorial](https://agents.sera.cx/docs/tutorials/fx402.html): sell an API priced in your own stablecoin; buyers pay in any stablecoin and Sera settles the swap atomically
+- [Hosted facilitator](https://agents.sera.cx/fx402/supported): keyless x402 v2 facilitator (`/verify`, `/settle`, `/supported`, `/fx/quote`), Sepolia trial
+- [Spec](https://github.com/sera-cx/sera-agents/blob/main/x402/fx/scheme_fx.md) and [EVM method](https://github.com/sera-cx/sera-agents/blob/main/x402/fx/scheme_fx_evm.md)
+- [npm: sera-x402-fx](https://www.npmjs.com/package/sera-x402-fx): facilitator, `@x402/core` adapters and `payWithFx()` for agents
+
 ## Connect
 
 - [Hosted MCP gateway](https://agents.sera.cx/mcp): keyless Streamable HTTP MCP with 17 read and quote tools; no execution

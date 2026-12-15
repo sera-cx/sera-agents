@@ -54,6 +54,13 @@
       "description": "Build an unsigned EIP-712 settlement intent from a quote_id for the caller to sign in their own wallet.",
       "tags": ["fx", "settlement", "eip-712", "non-custodial"],
       "examples": ["Prepare a settlement intent for quote_id abc123."]
+    },
+    {
+      "id": "fx402",
+      "name": "Sera FX402 (x402 fx scheme)",
+      "description": "x402 v2 facilitator for the `fx` scheme: the buyer pays in any stablecoin and the seller receives an exact amount of its own token, swapped atomically on Sera. Keyless. Endpoints at https://agents.sera.cx/fx402/ (/supported, /verify, /settle, /fx/quote). Sepolia trial.",
+      "tags": ["x402", "fx402", "payments", "fx", "stablecoin"],
+      "examples": ["Pay this x402 API in USDC even though it charges MYRT."]
     }
   ]
 }
