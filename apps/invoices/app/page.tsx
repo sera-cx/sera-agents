@@ -31,9 +31,11 @@ const STORE = "invois:v1";
 
 interface Saved {
   invoice: Invoice;
-  link: string;
   createdAt: number;
 }
+
+/** Always rebuilt from the invoice on this origin, never read back from storage. */
+const linkFor = (inv: Invoice) => planLink(window.location.origin + window.location.pathname, inv);
 
 export default function Page() {
   const [invoice, setInvoice] = useState<Invoice | null>(null);
@@ -122,8 +124,8 @@ function Issuer() {
       note: note.trim() || undefined,
       fromBlock,
     };
-    const link = planLink(window.location.origin + window.location.pathname, inv);
-    const next = [{ invoice: inv, link, createdAt: Date.now() }, ...saved];
+    const link = linkFor(inv);
+    const next = [{ invoice: inv, createdAt: Date.now() }, ...saved];
     setSaved(next);
     localStorage.setItem(STORE, JSON.stringify(next));
     setMade(link);
@@ -283,7 +285,7 @@ function Issuer() {
           <h3>Your invoices</h3>
           <ul className="sa-list">
             {saved.map((s) => (
-              <SavedRow key={s.link} saved={s} />
+              <SavedRow key={`${s.invoice.number}-${s.createdAt}`} saved={s} />
             ))}
           </ul>
         </Card>
@@ -298,7 +300,7 @@ function SavedRow({ saved }: { saved: Saved }) {
   return (
     <li>
       <div className="sa-grow">
-        <a href={saved.link}>{inv.to}</a>
+        <a href={linkFor(inv)}>{inv.to}</a>
         <div className="sa-sub">{inv.number}</div>
       </div>
       <span className="sa-num">
