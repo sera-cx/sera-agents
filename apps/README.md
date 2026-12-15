@@ -9,7 +9,6 @@ Small, open-source apps built on Sera for the **Explore** tab of the Sera app. F
 | **Pulang** | Send money home in your family's currency | [`send-home/`](send-home) | `pulang_prepare_send` |
 | **Invois** | Invoices anyone can pay from any stablecoin | [`invoices/`](invoices) | `invois_create_invoice` |
 | Kedai Pay | Shop checkout, payment links and QR (already open source) | [sera-cx/sera-pay](https://github.com/sera-cx/sera-pay) | |
-| Sera Payroll | Full payroll client for payroll operators (already open source) | [sera-cx/sera-payroll](https://github.com/sera-cx/sera-payroll) | |
 
 [`catalog.json`](catalog.json) is the Explore listing for all of them.
 

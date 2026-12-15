@@ -11,11 +11,9 @@
       "by": "Sera",
       "url": "https://gaji.sera.cx",
       "source": "https://github.com/sera-cx/sera-agents/tree/main/apps/payroll",
-      "mcp_tools": ["gaji_create_payroll_plan"],
-      "related": {
-        "name": "Sera Payroll (for payroll operators)",
-        "source": "https://github.com/sera-cx/sera-payroll"
-      }
+      "mcp_tools": [
+        "gaji_create_payroll_plan"
+      ]
     },
     {
       "id": "kedai-pay",
@@ -35,7 +33,9 @@
       "by": "Sera",
       "url": "https://pulang.sera.cx",
       "source": "https://github.com/sera-cx/sera-agents/tree/main/apps/send-home",
-      "mcp_tools": ["pulang_prepare_send"]
+      "mcp_tools": [
+        "pulang_prepare_send"
+      ]
     },
     {
       "id": "kongsi",
@@ -45,7 +45,9 @@
       "by": "Sera",
       "url": "https://kongsi.sera.cx",
       "source": "https://github.com/sera-cx/sera-agents/tree/main/apps/split-bills",
-      "mcp_tools": ["kongsi_create_split_bill"]
+      "mcp_tools": [
+        "kongsi_create_split_bill"
+      ]
     },
     {
       "id": "invois",
@@ -55,7 +57,9 @@
       "by": "Sera",
       "url": "https://invois.sera.cx",
       "source": "https://github.com/sera-cx/sera-agents/tree/main/apps/invoices",
-      "mcp_tools": ["invois_create_invoice"]
+      "mcp_tools": [
+        "invois_create_invoice"
+      ]
     }
   ]
 }

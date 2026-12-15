@@ -3,9 +3,6 @@
 // paid and in which currency, pick a payday, and on payday pay everyone from
 // one stablecoin. Each payment is a Sera Intent the employer signs; Sera
 // converts and settles to each person's wallet.
-//
-// For payroll operators (EOR, multi-client, payslips, fiat off-ramps) use the
-// full open-source client instead: https://github.com/sera-cx/sera-payroll
 import {
   CURRENCY_SYMBOL,
   fromRaw,
