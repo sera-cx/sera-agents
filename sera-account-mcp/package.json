@@ -1,0 +1,30 @@
+{
+  "name": "sera-account-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Signed-in MCP for mcp.sera.cx: the Sera assistant's 13 account tools for any MCP client, behind Privy sign-in and the Guardian. Holds no keys that can move funds outside a user's allowance.",
+  "scripts": {
+    "dev": "tsx src/main.ts",
+    "start": "tsx src/main.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.11",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@privy-io/node": "^0.43.0",
+    "hono": "^4.6.0",
+    "jose": "^6.1.3",
+    "pg": "^8.23.1",
+    "sera-guardian": "*",
+    "tsx": "^4.0.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.3.16",
+    "@types/pg": "^8.23.1",
+    "typescript": "^5.4.0",
+    "vitest": "^4.1.9"
+  }
+}
