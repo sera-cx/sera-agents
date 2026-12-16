@@ -118,6 +118,10 @@ CREATE TABLE IF NOT EXISTS pending_actions (
   created_at bigint NOT NULL,
   status     text NOT NULL DEFAULT 'pending'
 );
+ALTER TABLE pending_actions ADD COLUMN IF NOT EXISTS decided_at bigint;
+ALTER TABLE pending_actions ADD COLUMN IF NOT EXISTS result jsonb;
+CREATE INDEX IF NOT EXISTS pending_by_user ON pending_actions (user_id, created_at);
+CREATE INDEX IF NOT EXISTS payments_by_user ON payments (user_id, created_at);
 
 CREATE TABLE IF NOT EXISTS oauth_clients (
   client_id     text PRIMARY KEY,

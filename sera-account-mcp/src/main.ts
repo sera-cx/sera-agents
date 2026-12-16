@@ -14,6 +14,7 @@
  *   SERA_APPROVE_URL, SERA_PAY_URL   app links (defaults https://fx.sera.cx/approve, https://pay.sera.cx)
  *   STRONG_CONFIRM_ABOVE_MYR         default 5000
  *   SERA_SIGNER_KEY                  enables the executor for tier 1 payments (base64 PKCS8 P-256)
+ *   SERA_APP_ORIGINS                 comma-separated browser origins for /app/* (default https://ai.sera.cx,https://fx.sera.cx)
  */
 import { generateKeyPairSync, randomUUID } from "node:crypto";
 import { PrivyClient } from "@privy-io/node";
@@ -154,6 +155,14 @@ const server = createHttpServer({
     server: oauth,
     verifyPrivy: privyOnly,
     connectOrigin: new URL(connectUrl).origin,
+    resolveAccount,
+  },
+  app: {
+    origins: (process.env.SERA_APP_ORIGINS ?? "https://ai.sera.cx,https://fx.sera.cx")
+      .split(",")
+      .map((o) => o.trim().replace(/\/$/, ""))
+      .filter(Boolean),
+    verifyPrivy: privyOnly,
     resolveAccount,
   },
 });

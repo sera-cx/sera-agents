@@ -137,6 +137,16 @@ export async function start(mode: "full" | "directory" = "full") {
       connectOrigin: "https://fx.test",
       resolveAccount: (u) => store.account(u),
     },
+    app: {
+      origins: ["https://ai.test"],
+      verifyPrivy: makeVerifier({
+        privyAppId: APP,
+        keySet: privyJwks,
+        resourceUrl: RESOURCE,
+        authorizationServers: [ISSUER],
+      }),
+      resolveAccount: (u) => store.account(u),
+    },
   });
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
   servers.push(server);
