@@ -236,7 +236,9 @@ export function Chat({ prefill }: { prefill?: string }) {
           value={draft}
           maxLength={2000}
           placeholder={
-            account ? "Ask Sera to send, request, convert or check…" : "Setting up your wallet…"
+            authenticated && !account
+              ? "Setting up your wallet…"
+              : "Ask Sera to send, request, convert or check…"
           }
           disabled={!ready || (authenticated && !account)}
           onChange={(e) => setDraft(e.target.value)}
