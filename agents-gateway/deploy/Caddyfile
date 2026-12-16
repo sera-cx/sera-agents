@@ -142,3 +142,40 @@ mcp.sera.cx {
 		}
 	}
 }
+
+# ai.sera.cx — the Sera AI web app (sera-ai-web). Runs only with
+# `docker compose --profile account --profile ai up -d`. Until then this site
+# answers 502. DNS for ai.sera.cx must point at this host. The app sets its own
+# CSP (sera-ai-web/next.config.ts), so Caddy adds only transport headers.
+ai.sera.cx {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		-Server
+	}
+
+	# The chat proxy spends Anthropic credit: a per-IP brake on top of the
+	# app's own per-user limit.
+	@chat path /api/chat
+	handle @chat {
+		rate_limit {
+			zone ai_chat {
+				key    {remote_host}
+				events 30
+				window 1m
+			}
+		}
+		# flush_interval -1 streams the reply as it is written.
+		reverse_proxy ai-web:3100 {
+			header_up X-Forwarded-For {remote_host}
+			flush_interval -1
+		}
+	}
+
+	handle {
+		reverse_proxy ai-web:3100 {
+			header_up X-Forwarded-For {remote_host}
+		}
+	}
+}

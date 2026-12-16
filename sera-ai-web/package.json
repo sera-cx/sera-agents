@@ -1,0 +1,32 @@
+{
+  "name": "sera-ai-web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "ai.sera.cx: Sera AI in the browser. Chat with Sera to pay, request, convert and track stablecoins; approve with your own wallet.",
+  "scripts": {
+    "dev": "next dev -p 3100",
+    "build": "next build",
+    "start": "next start -p 3100",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test --experimental-strip-types test/*.test.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.21.0",
+    "@privy-io/react-auth": "3.27.1",
+    "@solana-program/system": "^0.10.0",
+    "@solana-program/token": "^0.9.0",
+    "@solana/kit": "^5.5.1",
+    "jose": "^6.1.3",
+    "next": "^16.5.2",
+    "react": "^19.2.5",
+    "react-dom": "^19.2.5",
+    "server-only": "^0.0.1",
+    "viem": "^2.47.12"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.39",
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
+    "typescript": "^5.9.3"
+  }
+}

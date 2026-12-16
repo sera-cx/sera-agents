@@ -157,7 +157,8 @@ services:
       MCP_SIGNING_KEY: ${MCP_SIGNING_KEY:-}
       DATABASE_URL: postgres://sera:${ACCOUNT_DB_PASSWORD:-}@account-db:5432/sera
       SERA_CONNECT_URL: ${SERA_CONNECT_URL:-https://fx.sera.cx/connect}
-      SERA_APPROVE_URL: ${SERA_APPROVE_URL:-https://fx.sera.cx/approve}
+      SERA_APPROVE_URL: ${SERA_APPROVE_URL:-https://ai.sera.cx/approve}
+      SERA_APP_ORIGINS: ${SERA_APP_ORIGINS:-https://ai.sera.cx,https://fx.sera.cx}
       SERA_API_URL: ${SERA_API_URL:-https://api.sera.cx/api/v1}
       SERA_API_KEY: ${SERA_API_KEY:-}
       SERA_API_SECRET: ${SERA_API_SECRET:-}
@@ -171,6 +172,46 @@ services:
       timeout: 5s
       retries: 3
       start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # ai.sera.cx: the Sera AI web app (sera-ai-web). Opt-in profile; needs the
+  # `account` profile (mcp.sera.cx) running too. Start with:
+  #   docker compose --profile account --profile ai up -d --build
+  # Needs in .env: ANTHROPIC_API_KEY, PRIVY_APP_ID, AI_PRIVY_CLIENT_ID (a Privy
+  # client whose allowed origins include https://ai.sera.cx). SERA_AI_NETWORK
+  # must match account-mcp's SERA_API_URL (sepolia = api-testnet.sera.cx).
+  ai-web:
+    profiles: ["ai"]
+    build:
+      context: ./sera-ai-web
+      args:
+        NEXT_PUBLIC_PRIVY_APP_ID: ${PRIVY_APP_ID:-}
+        NEXT_PUBLIC_PRIVY_CLIENT_ID: ${AI_PRIVY_CLIENT_ID:-}
+        NEXT_PUBLIC_SERA_NETWORK: ${SERA_AI_NETWORK:-sepolia}
+        NEXT_PUBLIC_SERA_ACCOUNT_URL: https://mcp.sera.cx
+        NEXT_PUBLIC_RPC_URL: ${AI_RPC_URL:-}
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /app/.next/cache
+    expose:
+      - "3100"
+    networks:
+      - edge
+    environment:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      PRIVY_APP_ID: ${PRIVY_APP_ID:-}
+      SERA_MCP_URL: https://mcp.sera.cx/mcp
+      CHAT_TURNS_PER_10_MIN: ${CHAT_TURNS_PER_10_MIN:-40}
     logging:
       driver: json-file
       options:
