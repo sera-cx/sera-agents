@@ -232,6 +232,10 @@ export async function handleApp(
   } catch (e) {
     if (e instanceof HttpError) return send(e.status, { error: e.message });
     if (e instanceof InvalidDecision) return send(422, { error: e.message });
-    throw e;
+    // Answer here, with the CORS headers, so the browser sees the error instead of "Failed to fetch".
+    process.stderr.write(
+      `[sera-account-mcp] /app request failed: ${e instanceof Error ? (e.stack ?? e.message) : e}\n`,
+    );
+    return send(500, { error: "Sera couldn't finish this. Try again in a minute." });
   }
 }

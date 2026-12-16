@@ -45,6 +45,21 @@ describe("/app API", () => {
     expect(evil.headers.get("access-control-allow-origin")).toBeNull();
   });
 
+  it("answers an unexpected error as JSON with CORS headers", async () => {
+    const { base } = await start("full", {
+      resolveAccount: async () => {
+        throw new Error("PRIVY_APP_SECRET is required to look up wallets");
+      },
+    });
+    const r = await api(base, "/app/account", {
+      method: "POST",
+      token: await privyToken({ sub: "did:privy:nobody" }),
+    });
+    expect(r.status).toBe(500);
+    expect(r.headers.get("access-control-allow-origin")).toBe("https://ai.test");
+    expect(r.body.error).toBeTruthy();
+  });
+
   it("registers the account and lists contacts", async () => {
     const { base } = await start();
     const acct = await api(base, "/app/account", { method: "POST" });

@@ -105,7 +105,10 @@ export function closeAll() {
   for (const s of servers.splice(0)) s.close();
 }
 
-export async function start(mode: "full" | "directory" = "full") {
+export async function start(
+  mode: "full" | "directory" = "full",
+  opts: { resolveAccount?: (userId: string) => Promise<undefined> } = {},
+) {
   const { sql, store, deps } = await setup();
   const pem = generateKeyPairSync("ec", { namedCurve: "P-256" })
     .privateKey.export({ type: "pkcs8", format: "pem" })
@@ -145,7 +148,7 @@ export async function start(mode: "full" | "directory" = "full") {
         resourceUrl: RESOURCE,
         authorizationServers: [ISSUER],
       }),
-      resolveAccount: (u) => store.account(u),
+      resolveAccount: opts.resolveAccount ?? ((u) => store.account(u)),
     },
   });
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
