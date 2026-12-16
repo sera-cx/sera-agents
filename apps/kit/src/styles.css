@@ -419,3 +419,74 @@ fieldset.sa-seg {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+.sa-qr {
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  background: #fff;
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.sa-hero-amount {
+  font:
+    400 44px / 1 "Instrument Serif",
+    Georgia,
+    serif;
+  letter-spacing: -0.01em;
+}
+.sa-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sa-chips button {
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: #fff;
+  font:
+    500 14px Inter,
+    sans-serif;
+  cursor: pointer;
+  color: var(--ink);
+}
+.sa-chips button[aria-pressed="true"] {
+  background: var(--ink);
+  color: #fff;
+  border-color: var(--ink);
+}
+.sa-bar {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--canvas);
+  overflow: hidden;
+}
+.sa-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--sera);
+  border-radius: 999px;
+}
+.sa-receipt {
+  border: 1px dashed var(--line);
+}
+@media print {
+  .sa-page .sa-wallet,
+  .sa-page .sa-foot,
+  .sa-page .sa-noprint {
+    display: none;
+  }
+  body {
+    background: #fff;
+  }
+  .sa-card {
+    box-shadow: none;
+  }
+}
+fieldset.sa-chips {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}

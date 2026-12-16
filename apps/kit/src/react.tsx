@@ -364,4 +364,6 @@ export function stepLabel(s: PayStep | null): string {
   }
 }
 
+export * from "./batch";
+export * from "./share";
 export * from "./ui";

@@ -253,3 +253,31 @@ export async function findPayment(
   }
   return null;
 }
+
+/** Every transfer of `token` into `recipient` since `fromBlock`, newest first. */
+export async function listPayments(
+  network: Network,
+  token: Address,
+  recipient: Address,
+  fromBlock: bigint,
+): Promise<{ txHash: Hex; from: Address; value: bigint; block: bigint }[]> {
+  const client = publicClient(network);
+  const latest = await client.getBlockNumber();
+  const start = fromBlock > latest - 50_000n ? fromBlock : latest - 50_000n;
+  const logs = await client.getContractEvents({
+    address: token,
+    abi: erc20Abi,
+    eventName: "Transfer",
+    args: { to: recipient },
+    fromBlock: start,
+    toBlock: latest,
+  });
+  return logs
+    .map((l) => ({
+      txHash: l.transactionHash,
+      from: l.args.from as Address,
+      value: l.args.value ?? 0n,
+      block: l.blockNumber,
+    }))
+    .reverse();
+}

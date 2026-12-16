@@ -52,6 +52,86 @@
       "url": "https://invois.sera.cx",
       "source": "https://github.com/sera-cx/sera-agents/tree/main/apps/invoices",
       "mcp_tools": ["invois_create_invoice"]
+    },
+    {
+      "id": "minta",
+      "name": "Minta",
+      "category": "Everyday",
+      "summary": "Ask anyone to pay you with a link or QR.",
+      "by": "Sera",
+      "url": "https://minta.sera.cx",
+      "source": "https://github.com/sera-cx/sera-agents/tree/main/apps/request-money",
+      "mcp_tools": ["minta_create_request"]
+    },
+    {
+      "id": "bayar-pukal",
+      "name": "Bayar Pukal",
+      "category": "Business",
+      "summary": "Pay many suppliers at once, each in their own currency.",
+      "by": "Sera",
+      "url": "https://pukal.sera.cx",
+      "source": "https://github.com/sera-cx/sera-agents/tree/main/apps/bulk-pay",
+      "mcp_tools": ["bayar_pukal_prepare"]
+    },
+    {
+      "id": "duit-raya",
+      "name": "Duit Raya",
+      "category": "Everyday",
+      "summary": "Send festive gift money with a greeting card.",
+      "by": "Sera",
+      "url": "https://duitraya.sera.cx",
+      "source": "https://github.com/sera-cx/sera-agents/tree/main/apps/gift-money",
+      "mcp_tools": ["duit_raya_prepare"]
+    },
+    {
+      "id": "kutu",
+      "name": "Kutu",
+      "category": "Save",
+      "summary": "Rotating savings with people you trust.",
+      "by": "Sera",
+      "url": "https://kutu.sera.cx",
+      "source": "https://github.com/sera-cx/sera-agents/tree/main/apps/kutu",
+      "mcp_tools": ["kutu_create_group"]
+    },
+    {
+      "id": "tabung",
+      "name": "Tabung",
+      "category": "Save",
+      "summary": "Save for a goal in the currency you'll spend it in.",
+      "by": "Sera",
+      "url": "https://tabung.sera.cx",
+      "source": "https://github.com/sera-cx/sera-agents/tree/main/apps/savings",
+      "mcp_tools": ["tabung_create_goal"]
+    },
+    {
+      "id": "kembara",
+      "name": "Kembara",
+      "category": "Travel",
+      "summary": "Travel money in every currency, at Sera rates.",
+      "by": "Sera",
+      "url": "https://kembara.sera.cx",
+      "source": "https://github.com/sera-cx/sera-agents/tree/main/apps/travel",
+      "mcp_tools": []
+    },
+    {
+      "id": "derma",
+      "name": "Derma",
+      "category": "Community",
+      "summary": "A donation page that accepts any stablecoin.",
+      "by": "Sera",
+      "url": "https://derma.sera.cx",
+      "source": "https://github.com/sera-cx/sera-agents/tree/main/apps/donate",
+      "mcp_tools": ["derma_create_page"]
+    },
+    {
+      "id": "yuran",
+      "name": "Yuran",
+      "category": "Education",
+      "summary": "Pay school and tuition fees abroad, with a receipt.",
+      "by": "Sera",
+      "url": "https://yuran.sera.cx",
+      "source": "https://github.com/sera-cx/sera-agents/tree/main/apps/fees",
+      "mcp_tools": ["yuran_create_fee_link"]
     }
   ]
 }

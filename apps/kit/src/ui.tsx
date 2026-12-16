@@ -1,6 +1,6 @@
 "use client";
-import { type ButtonHTMLAttributes, type ReactNode, useEffect, useState } from "react";
-import type { SeraToken, SwapQuote } from "./api";
+import { type ButtonHTMLAttributes, type ReactNode, useEffect, useRef, useState } from "react";
+import { SeraError, type SeraToken, type SwapQuote } from "./api";
 import type { PayResult } from "./pay";
 import { friendlyError, stepLabel, usePayment, useSera } from "./react";
 import { fromRaw, money } from "./tokens";
@@ -231,6 +231,7 @@ export function PayPanel({
   defaultPayWith,
   cta = "Pay",
   onPaid,
+  allowSameToken = true,
 }: {
   to: SeraToken;
   recipient: `0x${string}`;
@@ -239,17 +240,27 @@ export function PayPanel({
   defaultPayWith?: string;
   cta?: string;
   onPaid?: (r: PayResult) => void;
+  /** False for converting into your own wallet, where paying in the same token is a no-op. */
+  allowSameToken?: boolean;
 }) {
   const { tokens, mode, address, login } = useSera();
   const payment = usePayment();
-  const options = Array.from(new Set([to.symbol, ...payWith])).filter((s) =>
-    tokens.some((t) => t.symbol === s),
+  // Converting first; paying in the same token is last because it needs ETH for gas.
+  const options = Array.from(new Set(allowSameToken ? [...payWith, to.symbol] : payWith)).filter(
+    (s) => tokens.some((t) => t.symbol === s) && (allowSameToken || s !== to.symbol),
   );
-  const [fromSym, setFromSym] = useState(defaultPayWith ?? payWith[0] ?? to.symbol);
+  const [fromSym, setFromSym] = useState(
+    defaultPayWith ?? payWith.find((s) => allowSameToken || s !== to.symbol) ?? to.symbol,
+  );
   const from = tokens.find((t) => t.symbol === fromSym);
   const [quote, setQuote] = useState<SwapQuote | null>(null);
   const [quoting, setQuoting] = useState(false);
   const [quoteError, setQuoteError] = useState<string | null>(null);
+  const [picked, setPicked] = useState(Boolean(defaultPayWith));
+  const tried = useRef(new Set<string>());
+  // Refs, so steering the fallback doesn't re-run the quote effect.
+  const fallback = useRef({ picked, options });
+  fallback.current = { picked, options };
   const { quote: getQuote, run } = payment;
 
   useEffect(() => {
@@ -263,7 +274,22 @@ export function PayPanel({
     const load = () =>
       getQuote(req)
         .then((q) => live && setQuote(q))
-        .catch((e) => live && setQuoteError(friendlyError(e)))
+        .catch((e) => {
+          if (!live) return;
+          // Until the user picks, fall through to the next stablecoin Sera can quote.
+          tried.current.add(from.symbol);
+          const next = fallback.current.options.find((s) => !tried.current.has(s));
+          if (
+            !fallback.current.picked &&
+            e instanceof SeraError &&
+            e.code === "no_liquidity" &&
+            next
+          ) {
+            setFromSym(next);
+            return;
+          }
+          setQuoteError(friendlyError(e));
+        })
         .finally(() => live && setQuoting(false));
     load();
     const t = setInterval(load, 30_000);
@@ -280,7 +306,14 @@ export function PayPanel({
   if (!from) return <Notice>Loading Sera tokens…</Notice>;
   return (
     <div className="sa-pay">
-      <TokenSelect value={fromSym} onChange={setFromSym} symbols={options} />
+      <TokenSelect
+        value={fromSym}
+        onChange={(s) => {
+          setPicked(true);
+          setFromSym(s);
+        }}
+        symbols={options}
+      />
       {quoteError ? (
         <Notice tone="error">{quoteError}</Notice>
       ) : quote || sameToken ? (

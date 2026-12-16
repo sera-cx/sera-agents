@@ -58,3 +58,47 @@ test("invoice total", () => {
   assert.equal(out.total, "900.00");
   assert.equal(plan(out.link)?.receive, "MYRT");
 });
+
+test("every new tool returns a link of the right kind", () => {
+  const cases: [string, unknown, string][] = [
+    ["minta_create_request", { name: "Aina", pay_to: A, currency: "MYR", amount: "50" }, "request"],
+    [
+      "bayar_pukal_prepare",
+      { rows: [{ name: "Ali", address: A, currency: "MYR", amount: "10" }] },
+      "bulk",
+    ],
+    [
+      "duit_raya_prepare",
+      {
+        occasion: "Hari Raya",
+        from: "Pak Long",
+        people: [{ name: "Adik", address: A, currency: "MYR", amount: "50" }],
+      },
+      "gift",
+    ],
+    [
+      "kutu_create_group",
+      {
+        name: "Office",
+        currency: "MYR",
+        amount: "200",
+        day: 5,
+        start: "2027-01",
+        members: [
+          { name: "A", address: A },
+          { name: "B", address: A },
+        ],
+      },
+      "kutu",
+    ],
+    ["tabung_create_goal", { name: "Raya", currency: "MYR", target: "1500" }, "goal"],
+    ["derma_create_page", { name: "Surau", pay_to: A, currency: "MYR" }, "donate"],
+    [
+      "yuran_create_fee_link",
+      { institution: "School", pay_to: A, currency: "SGD", amount: "1200", reference: "T1" },
+      "fee",
+    ],
+  ];
+  for (const [name, args, kind] of cases)
+    assert.equal(plan(call(name, args).link)?.kind, kind, name);
+});
