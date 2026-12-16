@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { type Address, parseUnits } from "viem";
+import { SignInCard } from "@/components/AppShell";
 import { ApiError, accountApi, type Pending } from "@/lib/account";
 import { shortAddress } from "@/lib/cards";
 import { SERA_WEB_URL } from "@/lib/config";
@@ -33,7 +34,7 @@ const DECIDE_ONLY = new Set(["contact_add", "contact_remove", "schedule"]);
 export default function ApprovePage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const { account, token, signTypedData, refreshActivity } = useSession();
+  const { ready, authenticated, account, token, signTypedData, refreshActivity } = useSession();
   const [p, setP] = useState<Pending>();
   const [phase, setPhase] = useState<Phase>("loading");
   const [error, setError] = useState<string>();
@@ -189,6 +190,15 @@ export default function ApprovePage() {
     }
   }
 
+  if (ready && !authenticated)
+    return (
+      <div className="page">
+        <SignInCard
+          title="Sign in to review this request"
+          text="Only you can approve it. Nothing moves until you do."
+        />
+      </div>
+    );
   if (phase === "loading") return <div className="page muted">Loading the request…</div>;
   if (phase === "error" || !p)
     return (

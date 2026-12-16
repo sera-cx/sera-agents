@@ -15,10 +15,12 @@ const SUGGESTIONS = [
   "Show my recent payments",
 ];
 
+const ASK_KEY = "sera-ai:ask-after-sign-in";
 const storeKey = (user: string) => `sera-ai:chat:${user}`;
 
 export function Chat({ prefill }: { prefill?: string }) {
-  const { account, accountError, token, refreshActivity } = useSession();
+  const { ready, authenticated, login, account, accountError, token, refreshActivity } =
+    useSession();
   const [turns, setTurns] = useState<Turn[]>([]);
   const [draft, setDraft] = useState(prefill ?? "");
   const [streamText, setStreamText] = useState("");
@@ -48,6 +50,13 @@ export function Chat({ prefill }: { prefill?: string }) {
     async (text: string) => {
       const msg = text.trim();
       if (!msg || busy) return;
+      // Browsing is open to everyone; asking needs an account. Keep the question and send it after sign-in.
+      if (!authenticated) {
+        sessionStorage.setItem(ASK_KEY, msg);
+        login();
+        return;
+      }
+      if (!account) return;
       setError(undefined);
       setDraft("");
       // Drop a dangling user turn (a failed request) so turns keep alternating.
@@ -108,8 +117,17 @@ export function Chat({ prefill }: { prefill?: string }) {
         setActivity(undefined);
       }
     },
-    [busy, turns, token, refreshActivity],
+    [busy, turns, token, refreshActivity, authenticated, account, login],
   );
+
+  // Send the question the person typed before signing in, once their wallet is ready.
+  useEffect(() => {
+    if (!account || busy) return;
+    const ask = sessionStorage.getItem(ASK_KEY);
+    if (!ask) return;
+    sessionStorage.removeItem(ASK_KEY);
+    void send(ask);
+  }, [account, busy, send]);
 
   function newChat() {
     abort.current?.abort();
@@ -194,7 +212,7 @@ export function Chat({ prefill }: { prefill?: string }) {
               type="button"
               className="btn btn-sm"
               onClick={() => send(s)}
-              disabled={!account}
+              disabled={!ready || (authenticated && !account)}
             >
               {s}
             </button>
@@ -220,7 +238,7 @@ export function Chat({ prefill }: { prefill?: string }) {
           placeholder={
             account ? "Ask Sera to send, request, convert or check…" : "Setting up your wallet…"
           }
-          disabled={!account}
+          disabled={!ready || (authenticated && !account)}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -233,7 +251,7 @@ export function Chat({ prefill }: { prefill?: string }) {
           type="submit"
           className="send-btn"
           aria-label="Send"
-          disabled={!account || busy || !draft.trim()}
+          disabled={!ready || (authenticated && !account) || busy || !draft.trim()}
         >
           <svg
             aria-hidden="true"

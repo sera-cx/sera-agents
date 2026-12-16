@@ -19,7 +19,7 @@ const csp = [
     new URL(account).origin,
     rpc.startsWith("https://*") ? rpc : new URL(rpc).origin,
   ].join(" "),
-  "frame-src 'self' https://auth.privy.io https://*.privy.io https://verify.walletconnect.com https://verify.walletconnect.org https://challenges.cloudflare.com",
+  "frame-src 'self' https://auth.privy.io https://*.privy.io https://verify.walletconnect.com https://verify.walletconnect.org https://challenges.cloudflare.com https://oauth.telegram.org",
   "frame-ancestors 'none'",
   "object-src 'none'",
   "base-uri 'self'",

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import type { Address } from "viem";
 import { Activity } from "@/components/Activity";
+import { SignInCard } from "@/components/AppShell";
 import { ActivityList } from "@/components/SidePanel";
 import { accountApi, type Contact } from "@/lib/account";
 import { shortAddress } from "@/lib/cards";
@@ -16,7 +17,7 @@ const DUST = 1;
 const fmt = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 2 });
 
 export default function WalletPage() {
-  const { account, token } = useSession();
+  const { ready, authenticated, account, token } = useSession();
   const [hs, setHs] = useState<Holding[]>();
   const [error, setError] = useState<string>();
   const [contacts, setContacts] = useState<Contact[]>([]);
@@ -59,6 +60,15 @@ export default function WalletPage() {
     setTimeout(() => setCopied(false), 1500);
   }
 
+  if (ready && !authenticated)
+    return (
+      <div className="page">
+        <SignInCard
+          title="Sign in to see your wallet"
+          text="Your balances, transactions and people. It's the same wallet as sera.cx."
+        />
+      </div>
+    );
   return (
     <div className="page">
       <div className="page-head">

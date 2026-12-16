@@ -30,49 +30,30 @@ export function Brand() {
   );
 }
 
-function SignIn() {
+/** Shown in place of personal data until the person signs in. Browsing needs no account. */
+export function SignInCard({ title, text }: { title: string; text: string }) {
   const { login, ready } = useSession();
   return (
-    <main className="welcome">
-      <div className="welcome-card">
-        <Brand />
-        <h1 className="display">Move money by asking.</h1>
-        <p className="lede">
-          Sera sends, requests and converts stablecoins for you. Small payments to people you trust
-          can go on their own; everything else waits for your approval.
-        </p>
-        <div className="row">
-          <button
-            type="button"
-            className="btn btn-primary btn-lg"
-            onClick={login}
-            disabled={!ready}
-          >
-            Sign in
-          </button>
-          <span className="muted" style={{ fontSize: 14 }}>
-            Same account and wallet as sera.cx
-          </span>
-        </div>
-        {NETWORK !== "mainnet" && (
-          <p className="note">This is the Sepolia testnet version. It uses test money only.</p>
-        )}
+    <section className="card stack" style={{ gap: 10, maxWidth: 520 }}>
+      <div style={{ fontWeight: 700, fontSize: 18 }}>{title}</div>
+      <p className="sub" style={{ margin: 0, fontSize: 14, lineHeight: 1.5 }}>
+        {text}
+      </p>
+      <div className="row" style={{ gap: 10 }}>
+        <button type="button" className="btn btn-primary" onClick={login} disabled={!ready}>
+          Sign in
+        </button>
+        <span className="muted" style={{ fontSize: 13 }}>
+          Same account and wallet as sera.cx
+        </span>
       </div>
-    </main>
+    </section>
   );
 }
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const path = usePathname() ?? "/";
-  const { ready, authenticated, pending } = useSession();
-
-  if (!ready)
-    return (
-      <main className="welcome" aria-busy="true">
-        <Brand />
-      </main>
-    );
-  if (!authenticated) return <SignIn />;
+  const { ready, authenticated, login, pending } = useSession();
 
   const waiting = pending.length;
   return (
@@ -94,6 +75,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             Testnet
           </span>
         )}
+        {ready && !authenticated && (
+          <button
+            type="button"
+            className="btn btn-primary btn-sm"
+            onClick={login}
+            style={{ marginLeft: "auto" }}
+          >
+            Sign in
+          </button>
+        )}
       </header>
       <nav className="rail" aria-label="Main">
         <Brand />
@@ -114,6 +105,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             )}
           </Link>
         ))}
+        {ready && !authenticated && (
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={login}
+            style={{ marginTop: 12 }}
+          >
+            Sign in
+          </button>
+        )}
         <div className="net-note">
           <b>{NETWORK === "mainnet" ? "Ethereum mainnet" : "Sepolia testnet"}</b>
           {NETWORK === "mainnet" ? "Real money. Check before you approve." : "Test money only."}

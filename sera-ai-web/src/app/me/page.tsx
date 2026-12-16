@@ -1,12 +1,22 @@
 "use client";
 
 import { useState } from "react";
+import { SignInCard } from "@/components/AppShell";
 import { NETWORK } from "@/lib/config";
 import { useSession } from "@/lib/session";
 
 export default function MePage() {
-  const { email, account, logout } = useSession();
+  const { ready, authenticated, email, account, logout } = useSession();
   const [copied, setCopied] = useState(false);
+  if (ready && !authenticated)
+    return (
+      <div className="page">
+        <SignInCard
+          title="Sign in to see your account"
+          text="Use email, Google or Apple, or your own wallet. Same account as sera.cx."
+        />
+      </div>
+    );
   return (
     <div className="page" style={{ maxWidth: 640 }}>
       <div className="page-head">

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { shortAddress } from "@/lib/cards";
 import { pendingSummary } from "@/lib/pending";
 import { useSession } from "@/lib/session";
+import { SignInCard } from "./AppShell";
 
 export function ActivityList() {
   const { pending, queued } = useSession();
@@ -44,7 +45,16 @@ export function ActivityList() {
 }
 
 export function SidePanel() {
-  const { account } = useSession();
+  const { account, ready, authenticated } = useSession();
+  if (ready && !authenticated)
+    return (
+      <aside className="side-col" aria-label="At a glance">
+        <SignInCard
+          title="Your money, at a glance"
+          text="Sign in to see your balance, what's waiting for you and payments going out soon."
+        />
+      </aside>
+    );
   return (
     <aside className="side-col" aria-label="At a glance">
       <div className="card-dark stack" style={{ gap: 6 }}>
