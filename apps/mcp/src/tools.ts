@@ -62,9 +62,18 @@ export const TOOLS = [
     name: "list_sera_apps",
     title: "List Sera apps",
     description:
-      "Apps in the Sera Explore tab, with what each does, its link, source code and setup tools.",
-    shape: {},
-    run: () => catalog.apps,
+      "Apps in the Sera Explore tab, with what each does, its link, source code and setup tools. Each app has a Malaysia edition (Malay names) and a Singapore edition (Chinese names, e.g. 红包 Hóngbāo is the gift money app); pass region to get that edition's names and links.",
+    shape: {
+      region: z
+        .enum(["my", "sg"])
+        .default("my")
+        .describe("my = Malaysia edition, sg = Singapore edition"),
+    },
+    run: (a) =>
+      catalog.apps.map(({ regions, ...app }) => {
+        const r = a.region === "sg" ? regions?.sg : undefined;
+        return r ? { ...app, ...r, name_ms: app.name } : app;
+      }),
   }),
   tool({
     name: "gaji_create_payroll_plan",

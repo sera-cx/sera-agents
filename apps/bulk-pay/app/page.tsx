@@ -11,6 +11,7 @@ import {
   Field,
   Notice,
   useHashPlan,
+  useSera,
 } from "@sera-apps/kit/react";
 import { useEffect, useMemo, useState } from "react";
 import { parseCsv } from "./csv";
@@ -23,7 +24,8 @@ export default function Page() {
   const { plan } = useHashPlan("bulk");
   const [csv, setCsv] = useState("");
   const [title, setTitle] = useState("Supplier payments");
-  const [payWith, setPayWith] = useState("USDT");
+  const { region } = useSera();
+  const [payWith, setPayWith] = useState(region.payWith[0]);
   const [stage, setStage] = useState<"edit" | "pay">("edit");
   const [paid, setPaid] = useState<{ row: BatchRow; tradeId?: string; at: string }[]>([]);
 
@@ -56,7 +58,7 @@ export default function Page() {
   );
 
   return (
-    <AppShell title="Bayar Pukal" tagline="Pay many people in one run" repoPath="bulk-pay">
+    <AppShell app="bulk-pay">
       {stage === "edit" ? (
         <Card>
           <Field label="Run name">
@@ -86,7 +88,7 @@ export default function Page() {
                 value={payWith}
                 onChange={(e) => setPayWith(e.target.value)}
               >
-                {["USDT", "USDC", "MYRT", "XSGD"].map((s) => (
+                {region.payWith.map((s) => (
                   <option key={s}>{s}</option>
                 ))}
               </select>

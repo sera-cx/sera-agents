@@ -30,7 +30,6 @@ import { isAddress } from "viem";
 
 type Person = PayrollPlan["people"][number];
 const STORE = "gaji:v1";
-const CURRENCIES = ["MYR", "USD", "SGD", "IDR", "PHP", "INR", "THB", "VND", "EUR"];
 
 const blank: PayrollPlan = {
   kind: "payroll",
@@ -42,7 +41,8 @@ const blank: PayrollPlan = {
 };
 
 export default function Page() {
-  const [plan, setPlan] = useState<PayrollPlan>(blank);
+  const { region } = useSera();
+  const [plan, setPlan] = useState<PayrollPlan>({ ...blank, payWith: region.payWith[0] });
   const [incoming, setIncoming] = useState<PayrollPlan | null>(null);
   const [view, setView] = useState<"team" | "run">("team");
 
@@ -68,7 +68,7 @@ export default function Page() {
   );
 
   return (
-    <AppShell title="Gaji" tagline="Pay your team in their own currency" repoPath="payroll">
+    <AppShell app="payroll">
       {incoming ? (
         <Card>
           <h2>Review this payroll plan</h2>
@@ -169,11 +169,12 @@ function TeamList({ people }: { people: Person[] }) {
 }
 
 function TeamEditor({ plan, onChange }: { plan: PayrollPlan; onChange: (p: PayrollPlan) => void }) {
+  const { region } = useSera();
   const [adding, setAdding] = useState(plan.people.length === 0);
   const [draft, setDraft] = useState<Person>({
     name: "",
     address: "",
-    currency: "MYR",
+    currency: region.currency,
     amount: "",
   });
   const valid = draft.name.trim() && isAddress(draft.address) && Number(draft.amount) > 0;
@@ -255,7 +256,7 @@ function TeamEditor({ plan, onChange }: { plan: PayrollPlan; onChange: (p: Payro
                   value={draft.currency}
                   onChange={(e) => setDraft({ ...draft, currency: e.target.value })}
                 >
-                  {CURRENCIES.map((c) => (
+                  {region.currencies.map((c) => (
                     <option key={c}>{c}</option>
                   ))}
                 </select>
@@ -303,7 +304,7 @@ function TeamEditor({ plan, onChange }: { plan: PayrollPlan; onChange: (p: Payro
               value={plan.payWith}
               onChange={(e) => onChange({ ...plan, payWith: e.target.value })}
             >
-              {["USDC", "USDT", "MYRT", "XSGD"].map((s) => (
+              {region.payWith.map((s) => (
                 <option key={s}>{s}</option>
               ))}
             </select>

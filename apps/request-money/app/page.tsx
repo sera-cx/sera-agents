@@ -27,21 +27,19 @@ import {
 } from "@sera-apps/kit/react";
 import { useState } from "react";
 
-const CURRENCIES = ["MYR", "SGD", "USD", "IDR", "PHP", "THB", "EUR"];
-
 export default function Page() {
   const { plan, loaded } = useHashPlan("request");
   return (
-    <AppShell title="Minta" tagline="Get paid with a link or QR" repoPath="request-money">
+    <AppShell app="request-money">
       {!loaded ? null : plan ? <PayRequest req={plan} /> : <NewRequest />}
     </AppShell>
   );
 }
 
 function NewRequest() {
-  const { address, tokens, network } = useSera();
+  const { address, tokens, network, region } = useSera();
   const [name, setName] = useStored("minta:name", "");
-  const [currency, setCurrency] = useStored("minta:currency", "MYR");
+  const [currency, setCurrency] = useStored(`minta:currency:${region.id}`, region.currency);
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
   const [made, setMade] = useState<PaymentRequest | null>(null);
@@ -96,7 +94,7 @@ function NewRequest() {
             value={currency}
             onChange={(e) => setCurrency(e.target.value)}
           >
-            {CURRENCIES.map((c) => (
+            {region.currencies.map((c) => (
               <option key={c}>{c}</option>
             ))}
           </select>
@@ -105,7 +103,7 @@ function NewRequest() {
       <Field label="What for (optional)">
         <input
           className="sa-input"
-          placeholder="Nasi lemak run"
+          placeholder={region.examples.requestFor}
           value={note}
           onChange={(e) => setNote(e.target.value)}
         />

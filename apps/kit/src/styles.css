@@ -1,5 +1,5 @@
 /* Sera starter apps: one small stylesheet, Sera brand tokens. */
-@import url("https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@400;500;600&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Noto+Serif+SC:wght@600&family=Inter:wght@400;500;600&display=swap");
 
 :root {
   --sera: #00c853;
@@ -489,4 +489,16 @@ fieldset.sa-chips {
   margin: 0;
   padding: 0;
   min-width: 0;
+}
+.sa-title:lang(zh-Hans) {
+  font-family: "Noto Serif SC", "Songti SC", "Instrument Serif", serif;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.sa-romanised {
+  font:
+    400 14px Inter,
+    sans-serif;
+  color: var(--muted);
+  letter-spacing: 0;
 }

@@ -1,5 +1,5 @@
 {
-  "$comment": "Explore tab listing for the Sera app. App URLs are the proposed subdomains and are not deployed yet.",
+  "$comment": "Explore tab listing for the Sera app. App URLs are the proposed subdomains and are not deployed yet. Each app also ships a Singapore edition (Chinese names, SGD first): open it with ?region=sg, or the Sera app passes the region.",
   "version": 1,
   "apps": [
     {
@@ -11,7 +11,15 @@
       "by": "Sera",
       "url": "https://gaji.sera.cx",
       "source": "https://github.com/sera-cx/sera-agents/tree/main/apps/payroll",
-      "mcp_tools": ["gaji_create_payroll_plan"]
+      "mcp_tools": ["gaji_create_payroll_plan"],
+      "regions": {
+        "sg": {
+          "name": "发薪",
+          "romanised": "Fāxīn",
+          "summary": "Payday for your team, each in their own currency.",
+          "url": "https://gaji.sera.cx/?region=sg"
+        }
+      }
     },
     {
       "id": "kedai-pay",
@@ -21,7 +29,15 @@
       "by": "Sera",
       "url": "https://pay.sera.cx/accept",
       "source": "https://github.com/sera-cx/sera-pay",
-      "mcp_tools": []
+      "mcp_tools": [],
+      "regions": {
+        "sg": {
+          "name": "店铺收款",
+          "romanised": "Diànpù shōukuǎn",
+          "summary": "Payment links and QR checkout for your shop.",
+          "url": "https://pay.sera.cx/accept"
+        }
+      }
     },
     {
       "id": "pulang",
@@ -31,7 +47,15 @@
       "by": "Sera",
       "url": "https://pulang.sera.cx",
       "source": "https://github.com/sera-cx/sera-agents/tree/main/apps/send-home",
-      "mcp_tools": ["pulang_prepare_send"]
+      "mcp_tools": ["pulang_prepare_send"],
+      "regions": {
+        "sg": {
+          "name": "汇家",
+          "romanised": "Huìjiā",
+          "summary": "Send money home, in their currency.",
+          "url": "https://pulang.sera.cx/?region=sg"
+        }
+      }
     },
     {
       "id": "kongsi",
@@ -41,7 +65,15 @@
       "by": "Sera",
       "url": "https://kongsi.sera.cx",
       "source": "https://github.com/sera-cx/sera-agents/tree/main/apps/split-bills",
-      "mcp_tools": ["kongsi_create_split_bill"]
+      "mcp_tools": ["kongsi_create_split_bill"],
+      "regions": {
+        "sg": {
+          "name": "分账",
+          "romanised": "Fēnzhàng",
+          "summary": "Split the bill, settle in any stablecoin.",
+          "url": "https://kongsi.sera.cx/?region=sg"
+        }
+      }
     },
     {
       "id": "invois",
@@ -51,7 +83,15 @@
       "by": "Sera",
       "url": "https://invois.sera.cx",
       "source": "https://github.com/sera-cx/sera-agents/tree/main/apps/invoices",
-      "mcp_tools": ["invois_create_invoice"]
+      "mcp_tools": ["invois_create_invoice"],
+      "regions": {
+        "sg": {
+          "name": "发票",
+          "romanised": "Fāpiào",
+          "summary": "Invoices paid in SGD, from any stablecoin.",
+          "url": "https://invois.sera.cx/?region=sg"
+        }
+      }
     },
     {
       "id": "minta",
@@ -61,7 +101,15 @@
       "by": "Sera",
       "url": "https://minta.sera.cx",
       "source": "https://github.com/sera-cx/sera-agents/tree/main/apps/request-money",
-      "mcp_tools": ["minta_create_request"]
+      "mcp_tools": ["minta_create_request"],
+      "regions": {
+        "sg": {
+          "name": "收款",
+          "romanised": "Shōukuǎn",
+          "summary": "Get paid with a link or QR.",
+          "url": "https://minta.sera.cx/?region=sg"
+        }
+      }
     },
     {
       "id": "bayar-pukal",
@@ -71,7 +119,15 @@
       "by": "Sera",
       "url": "https://pukal.sera.cx",
       "source": "https://github.com/sera-cx/sera-agents/tree/main/apps/bulk-pay",
-      "mcp_tools": ["bayar_pukal_prepare"]
+      "mcp_tools": ["bayar_pukal_prepare"],
+      "regions": {
+        "sg": {
+          "name": "批量付",
+          "romanised": "Pīliàng fù",
+          "summary": "Pay many suppliers in one run.",
+          "url": "https://pukal.sera.cx/?region=sg"
+        }
+      }
     },
     {
       "id": "duit-raya",
@@ -81,7 +137,15 @@
       "by": "Sera",
       "url": "https://duitraya.sera.cx",
       "source": "https://github.com/sera-cx/sera-agents/tree/main/apps/gift-money",
-      "mcp_tools": ["duit_raya_prepare"]
+      "mcp_tools": ["duit_raya_prepare"],
+      "regions": {
+        "sg": {
+          "name": "红包",
+          "romanised": "Hóngbāo",
+          "summary": "Hongbao for every occasion, in their currency.",
+          "url": "https://duitraya.sera.cx/?region=sg"
+        }
+      }
     },
     {
       "id": "kutu",
@@ -91,7 +155,15 @@
       "by": "Sera",
       "url": "https://kutu.sera.cx",
       "source": "https://github.com/sera-cx/sera-agents/tree/main/apps/kutu",
-      "mcp_tools": ["kutu_create_group"]
+      "mcp_tools": ["kutu_create_group"],
+      "regions": {
+        "sg": {
+          "name": "标会",
+          "romanised": "Biāohuì",
+          "summary": "Rotating savings with people you trust.",
+          "url": "https://kutu.sera.cx/?region=sg"
+        }
+      }
     },
     {
       "id": "tabung",
@@ -101,7 +173,15 @@
       "by": "Sera",
       "url": "https://tabung.sera.cx",
       "source": "https://github.com/sera-cx/sera-agents/tree/main/apps/savings",
-      "mcp_tools": ["tabung_create_goal"]
+      "mcp_tools": ["tabung_create_goal"],
+      "regions": {
+        "sg": {
+          "name": "储钱罐",
+          "romanised": "Chǔqiánguàn",
+          "summary": "Save for a goal, in the currency you'll spend.",
+          "url": "https://tabung.sera.cx/?region=sg"
+        }
+      }
     },
     {
       "id": "kembara",
@@ -111,7 +191,15 @@
       "by": "Sera",
       "url": "https://kembara.sera.cx",
       "source": "https://github.com/sera-cx/sera-agents/tree/main/apps/travel",
-      "mcp_tools": []
+      "mcp_tools": [],
+      "regions": {
+        "sg": {
+          "name": "旅行钱包",
+          "romanised": "Lǚxíng qiánbāo",
+          "summary": "Travel money in every currency.",
+          "url": "https://kembara.sera.cx/?region=sg"
+        }
+      }
     },
     {
       "id": "derma",
@@ -121,7 +209,15 @@
       "by": "Sera",
       "url": "https://derma.sera.cx",
       "source": "https://github.com/sera-cx/sera-agents/tree/main/apps/donate",
-      "mcp_tools": ["derma_create_page"]
+      "mcp_tools": ["derma_create_page"],
+      "regions": {
+        "sg": {
+          "name": "乐捐",
+          "romanised": "Lèjuān",
+          "summary": "Accept donations in any stablecoin.",
+          "url": "https://derma.sera.cx/?region=sg"
+        }
+      }
     },
     {
       "id": "yuran",
@@ -131,7 +227,15 @@
       "by": "Sera",
       "url": "https://yuran.sera.cx",
       "source": "https://github.com/sera-cx/sera-agents/tree/main/apps/fees",
-      "mcp_tools": ["yuran_create_fee_link"]
+      "mcp_tools": ["yuran_create_fee_link"],
+      "regions": {
+        "sg": {
+          "name": "学费",
+          "romanised": "Xuéfèi",
+          "summary": "Pay school fees abroad, get a receipt.",
+          "url": "https://yuran.sera.cx/?region=sg"
+        }
+      }
     }
   ]
 }

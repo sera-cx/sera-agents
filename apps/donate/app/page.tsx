@@ -30,17 +30,15 @@ import { useState } from "react";
 export default function Page() {
   const { plan, loaded } = useHashPlan("donate");
   return (
-    <AppShell title="Derma" tagline="Accept donations in any stablecoin" repoPath="donate">
-      {!loaded ? null : plan ? <Donate page={plan} /> : <NewPage />}
-    </AppShell>
+    <AppShell app="donate">{!loaded ? null : plan ? <Donate page={plan} /> : <NewPage />}</AppShell>
   );
 }
 
 function NewPage() {
-  const { address, tokens, network } = useSera();
+  const { address, tokens, network, region } = useSera();
   const [name, setName] = useState("");
   const [about, setAbout] = useState("");
-  const [currency, setCurrency] = useState("MYR");
+  const [currency, setCurrency] = useState(region.currency);
   const [presets, setPresets] = useState("10, 30, 50, 100");
   const [goal, setGoal] = useState("");
   const receive = tokenForCurrency(tokens, currency);
@@ -55,7 +53,7 @@ function NewPage() {
       <Field label="Name">
         <input
           className="sa-input"
-          placeholder="Surau Taman Melati"
+          placeholder={region.examples.donateName}
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
@@ -64,7 +62,7 @@ function NewPage() {
         <textarea
           className="sa-input"
           rows={3}
-          placeholder="Roof repairs before the monsoon."
+          placeholder={region.examples.donateFor}
           value={about}
           onChange={(e) => setAbout(e.target.value)}
         />
@@ -76,7 +74,7 @@ function NewPage() {
             value={currency}
             onChange={(e) => setCurrency(e.target.value)}
           >
-            {["MYR", "SGD", "USD", "IDR", "PHP"].map((c) => (
+            {region.currencies.map((c) => (
               <option key={c}>{c}</option>
             ))}
           </select>
