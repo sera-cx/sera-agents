@@ -3,24 +3,28 @@ import { type ButtonHTMLAttributes, type ReactNode, useEffect, useRef, useState 
 import { SeraError, type SeraToken, type SwapQuote } from "./api";
 import type { PayResult } from "./pay";
 import { friendlyError, stepLabel, usePayment, useSera } from "./react";
+import type { AppId } from "./region";
 import { fromRaw, money } from "./tokens";
 
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 
 export { short as shortAddress };
 
-export function AppShell({
-  title,
-  tagline,
-  children,
-  repoPath,
-}: {
-  title: string;
-  tagline?: string;
-  children: ReactNode;
-  repoPath: string;
-}) {
-  const { mode, address, login, logout, ready, network } = useSera();
+export function AppShell({ app, children }: { app: AppId; children: ReactNode }) {
+  const { mode, address, login, logout, ready, network, region } = useSera();
+  const { name: title, tagline, romanised } = region.apps[app];
+  const repoPath = app;
+  // Next streams the layout's static title in after hydration; keep ours.
+  useEffect(() => {
+    const t = `${title} · Built on Sera`;
+    const apply = () => {
+      if (document.title !== t) document.title = t;
+    };
+    apply();
+    const obs = new MutationObserver(apply);
+    obs.observe(document.head, { childList: true, subtree: true, characterData: true });
+    return () => obs.disconnect();
+  }, [title]);
   return (
     <div className="sa-page">
       <header className="sa-top">
@@ -29,7 +33,10 @@ export function AppShell({
             S
           </span>
           <div>
-            <h1 className="sa-title">{title}</h1>
+            <h1 className="sa-title" lang={romanised ? "zh-Hans" : undefined}>
+              {title}
+              {romanised ? <span className="sa-romanised"> {romanised}</span> : null}
+            </h1>
             {tagline ? <p className="sa-tagline">{tagline}</p> : null}
           </div>
         </div>
@@ -52,9 +59,14 @@ export function AppShell({
           )}
         </div>
       </header>
-      <main className="sa-main">{children}</main>
+      <main className="sa-main">
+        {children}
+        {region.notes[app] ? <Notice>{region.notes[app]}</Notice> : null}
+      </main>
       <footer className="sa-foot">
-        <span>Settled by Sera. This app never holds your funds or keys.</span>
+        <span>
+          <strong>Settlement by Sera.cx</strong>. This app never holds your funds or keys.
+        </span>
         <a
           href={`https://github.com/sera-cx/sera-agents/tree/main/apps/${repoPath}`}
           target="_blank"
@@ -227,7 +239,7 @@ export function PayPanel({
   to,
   recipient,
   amountOut,
-  payWith = ["USDC", "USDT", "MYRT"],
+  payWith: payWithProp,
   defaultPayWith,
   cta = "Pay",
   onPaid,
@@ -243,7 +255,8 @@ export function PayPanel({
   /** False for converting into your own wallet, where paying in the same token is a no-op. */
   allowSameToken?: boolean;
 }) {
-  const { tokens, mode, address, login } = useSera();
+  const { tokens, mode, address, login, region } = useSera();
+  const payWith = payWithProp ?? region.payWith;
   const payment = usePayment();
   // Converting first; paying in the same token is last because it needs ETH for gas.
   const options = Array.from(new Set(allowSameToken ? [...payWith, to.symbol] : payWith)).filter(

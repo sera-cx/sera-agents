@@ -37,18 +37,24 @@ const PLACES: { currency: string; label: string }[] = [
 ];
 
 export default function Page() {
-  const { address, tokens, network } = useSera();
+  const { address, tokens, network, region } = useSera();
   const [balances, setBalances] = useState<Map<string, bigint>>(new Map());
-  const [trip, setTrip] = useStored("kembara:trip", "SGD");
+  const [trip, setTrip] = useStored(
+    `kembara:trip:${region.id}`,
+    region.id === "sg" ? "MYR" : "SGD",
+  );
   const [amount, setAmount] = useState("");
   const [refresh, setRefresh] = useState(0);
 
   const wallet = useMemo(
     () =>
-      PLACES.map((p) => ({ ...p, token: tokenForCurrency(tokens, p.currency) })).filter(
-        (p): p is typeof p & { token: SeraToken } => Boolean(p.token),
-      ),
-    [tokens],
+      [...PLACES]
+        .sort(
+          (a, b) => Number(b.currency === region.currency) - Number(a.currency === region.currency),
+        )
+        .map((p) => ({ ...p, token: tokenForCurrency(tokens, p.currency) }))
+        .filter((p): p is typeof p & { token: SeraToken } => Boolean(p.token)),
+    [tokens, region.currency],
   );
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: refresh re-reads after a conversion
@@ -78,7 +84,7 @@ export default function Page() {
   const held = [...balances.entries()].filter(([, v]) => v > 0n);
 
   return (
-    <AppShell title="Kembara" tagline="Travel money in every currency" repoPath="travel">
+    <AppShell app="travel">
       <Card>
         <h3>Your wallet</h3>
         {held.length === 0 ? (
@@ -140,7 +146,6 @@ export default function Page() {
             recipient={address}
             amountOut={out}
             allowSameToken={false}
-            payWith={["USDT", "USDC", "MYRT", "XSGD"]}
             cta={`Get ${CURRENCY_SYMBOL[trip] ?? ""}${money(amount)}`}
             onPaid={() => setTimeout(() => setRefresh((n) => n + 1), 8000)}
           />

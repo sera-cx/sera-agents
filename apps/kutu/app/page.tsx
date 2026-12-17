@@ -33,18 +33,16 @@ import { isAddress } from "viem";
 export default function Page() {
   const { plan, loaded } = useHashPlan("kutu");
   return (
-    <AppShell title="Kutu" tagline="Rotating savings with people you trust" repoPath="kutu">
-      {!loaded ? null : plan ? <GroupView g={plan} /> : <NewGroup />}
-    </AppShell>
+    <AppShell app="kutu">{!loaded ? null : plan ? <GroupView g={plan} /> : <NewGroup />}</AppShell>
   );
 }
 
 function NewGroup() {
-  const { address, tokens, network } = useSera();
+  const { address, tokens, network, region } = useSera();
   const now = new Date();
   const nextMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
   const [name, setName] = useState("");
-  const [currency, setCurrency] = useState("MYR");
+  const [currency, setCurrency] = useState(region.currency);
   const [amount, setAmount] = useState("200");
   const [day, setDay] = useState(5);
   const [start, setStart] = useState(nextMonth.toISOString().slice(0, 7));
@@ -66,7 +64,7 @@ function NewGroup() {
         <Field label="Group name">
           <input
             className="sa-input"
-            placeholder="Office kutu 2027"
+            placeholder={region.examples.kutuGroup}
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
@@ -86,7 +84,7 @@ function NewGroup() {
               value={currency}
               onChange={(e) => setCurrency(e.target.value)}
             >
-              {["MYR", "SGD", "USD", "IDR", "PHP"].map((c) => (
+              {region.currencies.map((c) => (
                 <option key={c}>{c}</option>
               ))}
             </select>

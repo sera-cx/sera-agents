@@ -20,7 +20,7 @@ test("payroll plan link opens Gaji with the team", () => {
       { name: "Budi", address: A, currency: "IDR", amount: "9000000" },
     ],
   });
-  assert.match(String(out.link), /^https:\/\/gaji\.sera\.cx\/#/);
+  assert.match(String(out.link), /^https:\/\/apps\.sera\.cx\/payroll\/#/);
   const p = plan(out.link);
   assert.equal(p?.kind, "payroll");
   assert.equal(p?.payWith, "USDC");
@@ -101,4 +101,17 @@ test("every new tool returns a link of the right kind", () => {
   ];
   for (const [name, args, kind] of cases)
     assert.equal(plan(call(name, args).link)?.kind, kind, name);
+});
+
+test("Singapore edition lists Chinese names", () => {
+  const apps = call("list_sera_apps", { region: "sg" }) as unknown as {
+    id: string;
+    name: string;
+    url: string;
+  }[];
+  const gift = apps.find((a) => a.id === "duit-raya");
+  assert.equal(gift?.name, "红包");
+  assert.match(String(gift?.url), /\?region=sg$/);
+  const my = call("list_sera_apps", {}) as unknown as { id: string; name: string }[];
+  assert.equal(my.find((a) => a.id === "gaji")?.name, "Gaji");
 });

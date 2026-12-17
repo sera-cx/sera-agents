@@ -58,7 +58,7 @@ export default function Page() {
   }, [address, tokens, goals, network]);
 
   return (
-    <AppShell title="Tabung" tagline="Save for what matters, in its currency" repoPath="savings">
+    <AppShell app="savings">
       {goals.map((g) => {
         const tok = tokenForCurrency(tokens, g.currency);
         const pct = Math.min(100, (Number(g.saved) / Number(g.target)) * 100);
@@ -165,7 +165,6 @@ function TopUp({ goal, onSaved }: { goal: Goal; onSaved: (amount: string) => voi
           recipient={address}
           amountOut={out}
           allowSameToken={false}
-          payWith={["USDT", "USDC", "MYRT", "XSGD"]}
           cta={`Save ${sym}${money(amount)}`}
           onPaid={() => onSaved(amount)}
         />
@@ -181,7 +180,8 @@ function TopUp({ goal, onSaved }: { goal: Goal; onSaved: (amount: string) => voi
 
 function NewGoal({ onAdd }: { onAdd: (g: Goal) => void }) {
   const [name, setName] = useState("");
-  const [currency, setCurrency] = useState("MYR");
+  const { region } = useSera();
+  const [currency, setCurrency] = useState(region.currency);
   const [target, setTarget] = useState("");
   const [by, setBy] = useState("");
   return (
@@ -190,7 +190,7 @@ function NewGoal({ onAdd }: { onAdd: (g: Goal) => void }) {
       <Field label="Saving for">
         <input
           className="sa-input"
-          placeholder="Raya balik kampung"
+          placeholder={region.examples.savingsGoal}
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
@@ -211,7 +211,7 @@ function NewGoal({ onAdd }: { onAdd: (g: Goal) => void }) {
             value={currency}
             onChange={(e) => setCurrency(e.target.value)}
           >
-            {["MYR", "SGD", "USD", "JPY", "THB", "IDR", "EUR"].map((c) => (
+            {region.currencies.map((c) => (
               <option key={c}>{c}</option>
             ))}
           </select>

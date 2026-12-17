@@ -1,6 +1,6 @@
 # Sera starter apps
 
-Small, open-source apps built on Sera for the **Explore** tab of the Sera app. Fork one, change it, ship it on your own subdomain.
+Small, open-source apps built on Sera for the **Browser** tab of the Sera app, served at `https://apps.sera.cx/<app>/`. Fork one, change it, ship it on your own domain.
 
 | App             | What it does                                                              | Folder                                                  | Assistant setup tool       |
 | --------------- | ------------------------------------------------------------------------- | ------------------------------------------------------- | -------------------------- |
@@ -47,7 +47,7 @@ npm install
 npm run dev -w payroll     # or any app folder: kutu, travel, fees, …
 ```
 
-Each app builds to static files (`npm run build -w payroll` → `payroll/out/`) that deploy to their own subdomain (proposed: `gaji.sera.cx`, `kongsi.sera.cx`, `pulang.sera.cx`, `invois.sera.cx`; not deployed yet).
+Each app builds to static files (`npm run build -w payroll` → `payroll/out/`) that work from a domain root. Set `BASE_PATH=/payroll` to serve under a path instead. Sera serves all of them from one container (`apps/Dockerfile`) at `apps.sera.cx/<app>/`, with `catalog.json` at the root; see [DEPLOY.md](../DEPLOY.md#starter-apps-at-appssera-cx).
 
 ## How the in-app assistant sets an app up
 
@@ -71,7 +71,34 @@ Start from [`kit/`](kit):
 - `planLink` / `readHashState` share state in a link.
 - `<PayPanel>` falls through to the next stablecoin Sera can quote when a pair has no liquidity.
 
+## Singapore edition (Chinese names)
+
+The same twelve apps ship a Singapore edition. Only names, defaults, example text and local notes change; the money path is identical. Settings live in [`kit/src/region.ts`](kit/src/region.ts).
+
+| App           | Malaysia    | Singapore               |
+| ------------- | ----------- | ----------------------- |
+| payroll       | Gaji        | 发薪 Fāxīn              |
+| split-bills   | Kongsi      | 分账 Fēnzhàng           |
+| send-home     | Pulang      | 汇家 Huìjiā             |
+| invoices      | Invois      | 发票 Fāpiào             |
+| request-money | Minta       | 收款 Shōukuǎn           |
+| bulk-pay      | Bayar Pukal | 批量付 Pīliàng fù       |
+| gift-money    | Duit Raya   | 红包 Hóngbāo            |
+| kutu          | Kutu        | 标会 Biāohuì            |
+| savings       | Tabung      | 储钱罐 Chǔqiánguàn      |
+| travel        | Kembara     | 旅行钱包 Lǚxíng qiánbāo |
+| donate        | Derma       | 乐捐 Lèjuān             |
+| fees          | Yuran       | 学费 Xuéfèi             |
+
+Singapore defaults: SGD first, pay from XSGD, Chinese New Year first in 红包 with 新年快乐，恭喜发财, send-home corridors led by MYR, INR, PHP, IDR and CNH, and notes on CPF (发薪) and InvoiceNow (发票).
+
+Pick the edition with `window.__SERA_HOST__.region` (the Sera app sets it), `?region=sg` in the URL, or `NEXT_PUBLIC_SERA_REGION=sg` at build time. `catalog.json` carries each app's Singapore name under `regions.sg`, and the `list_sera_apps` MCP tool takes `region: "sg"`.
+
+![Singapore edition](docs/screens-sg.png)
+
 ## Known limits
+
+- Singapore edition: some in-page copy still uses the Malay app names (e.g. "Start a kutu", "Tabung only tracks…"), and the bulk-pay CSV sample is in MYR.
 
 - Sera has no recurring payments, so Gaji's payday is a reminder (calendar file) and the employer runs payroll with one signature per person. Unattended payday runs need the Sera app's allowance backend.
 - On Sepolia today only USDC↔MYRT, USDC↔USDT and MYRT↔XSGD quote. Other corridors show "no liquidity" until Sera's quote routes them; apps pick them up with no change.

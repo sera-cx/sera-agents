@@ -27,16 +27,14 @@ import { useState } from "react";
 export default function Page() {
   const { plan, loaded } = useHashPlan("fee");
   return (
-    <AppShell title="Yuran" tagline="Pay fees, get a receipt" repoPath="fees">
-      {!loaded ? null : plan ? <PayFee bill={plan} /> : <NewBill />}
-    </AppShell>
+    <AppShell app="fees">{!loaded ? null : plan ? <PayFee bill={plan} /> : <NewBill />}</AppShell>
   );
 }
 
 function NewBill() {
-  const { address, tokens } = useSera();
+  const { address, tokens, region } = useSera();
   const [institution, setInstitution] = useState("");
-  const [currency, setCurrency] = useState("SGD");
+  const [currency, setCurrency] = useState(region.currency);
   const [amount, setAmount] = useState("");
   const [reference, setReference] = useState("");
   const [student, setStudent] = useState("");
@@ -91,7 +89,7 @@ function NewBill() {
             value={currency}
             onChange={(e) => setCurrency(e.target.value)}
           >
-            {["SGD", "MYR", "USD", "AUD", "GBP", "EUR", "IDR"].map((c) => (
+            {region.currencies.map((c) => (
               <option key={c}>{c}</option>
             ))}
           </select>
@@ -242,7 +240,6 @@ function PayFee({ bill }: { bill: FeeBill }) {
             to={to}
             recipient={bill.payTo as `0x${string}`}
             amountOut={toRaw(bill.amount, to)}
-            payWith={["USDT", "USDC", "MYRT", "XSGD"]}
             cta={`Pay ${sym}${money(bill.amount)}`}
             onPaid={(r) =>
               setReceipt({

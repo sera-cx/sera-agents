@@ -16,6 +16,7 @@ export const PREFERRED: Record<string, string[]> = {
   GBP: ["TGBP", "VGBP"],
   AUD: ["AUDD", "AUDF"],
   HKD: ["HKDR", "EHKD"],
+  CNH: ["CNHT", "AXCNH"],
 };
 
 export function bySymbol(tokens: SeraToken[], symbol: string): SeraToken | undefined {
@@ -64,4 +65,5 @@ export const CURRENCY_SYMBOL: Record<string, string> = {
   GBP: "£",
   AUD: "A$",
   HKD: "HK$",
+  CNH: "¥",
 };

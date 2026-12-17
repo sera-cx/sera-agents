@@ -2,7 +2,14 @@
 // Duit Raya: send festive gift money (duit raya, ang pao, Deepavali packets)
 // to family and friends, each in their own currency. After each gift lands,
 // share a greeting card link with that person.
-import { CURRENCY_SYMBOL, type GiftCard, type GiftRun, money, planLink } from "@sera-apps/kit";
+import {
+  CURRENCY_SYMBOL,
+  type GiftCard,
+  type GiftRun,
+  money,
+  planLink,
+  REGIONS,
+} from "@sera-apps/kit";
 import {
   AppShell,
   BatchPay,
@@ -18,18 +25,8 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { isAddress } from "viem";
 
-const OCCASIONS: { name: string; greeting: string; color: string }[] = [
-  { name: "Hari Raya", greeting: "Selamat Hari Raya, maaf zahir dan batin", color: "#0f7a3d" },
-  {
-    name: "Chinese New Year",
-    greeting: "Gong xi fa cai, wishing you a prosperous year",
-    color: "#b3261e",
-  },
-  { name: "Deepavali", greeting: "Happy Deepavali, may light fill your home", color: "#a35200" },
-  { name: "Christmas", greeting: "Merry Christmas and a happy new year", color: "#1f5130" },
-  { name: "Birthday", greeting: "Happy birthday", color: "#4c3a9e" },
-  { name: "Wedding", greeting: "Congratulations on your wedding", color: "#7a4b3a" },
-];
+// A card opened in another region still finds its occasion.
+const ALL_OCCASIONS = Object.values(REGIONS).flatMap((r) => r.occasions);
 
 type Person = GiftRun["people"][number];
 
@@ -37,23 +34,24 @@ export default function Page() {
   const { plan: run } = useHashPlan("gift");
   const { plan: card, loaded } = useHashPlan("gift-card");
   return (
-    <AppShell title="Duit Raya" tagline="Gift money, in their currency" repoPath="gift-money">
+    <AppShell app="gift-money">
       {!loaded ? null : card ? <CardView card={card} /> : <Sender incoming={run} />}
     </AppShell>
   );
 }
 
 function Sender({ incoming }: { incoming: GiftRun | null }) {
-  const { address } = useSera();
+  const { address, region } = useSera();
+  const OCCASIONS = region.occasions;
   const [occasion, setOccasion] = useState(OCCASIONS[0].name);
   const [from, setFrom] = useStored("duitraya:from", "");
   const [message, setMessage] = useState(OCCASIONS[0].greeting);
-  const [payWith, setPayWith] = useState("USDT");
+  const [payWith, setPayWith] = useState(region.payWith[0]);
   const [people, setPeople] = useStored<Person[]>("duitraya:people", []);
   const [draft, setDraft] = useState<Person>({
     name: "",
     address: "",
-    currency: "MYR",
+    currency: region.currency,
     amount: "50",
   });
   const [stage, setStage] = useState<"edit" | "send">("edit");
@@ -152,7 +150,7 @@ function Sender({ incoming }: { incoming: GiftRun | null }) {
           <Field label="From">
             <input
               className="sa-input"
-              placeholder="Pak Long"
+              placeholder={region.examples.giftFrom}
               value={from}
               onChange={(e) => setFrom(e.target.value)}
             />
@@ -163,7 +161,7 @@ function Sender({ incoming }: { incoming: GiftRun | null }) {
               value={payWith}
               onChange={(e) => setPayWith(e.target.value)}
             >
-              {["USDT", "USDC", "MYRT", "XSGD"].map((s) => (
+              {region.payWith.map((s) => (
                 <option key={s}>{s}</option>
               ))}
             </select>
@@ -226,7 +224,7 @@ function Sender({ incoming }: { incoming: GiftRun | null }) {
               value={draft.currency}
               onChange={(e) => setDraft({ ...draft, currency: e.target.value })}
             >
-              {["MYR", "SGD", "USD", "IDR", "PHP"].map((c) => (
+              {region.currencies.map((c) => (
                 <option key={c}>{c}</option>
               ))}
             </select>
@@ -265,8 +263,8 @@ function Sender({ incoming }: { incoming: GiftRun | null }) {
 }
 
 function CardView({ card }: { card: GiftCard }) {
-  const { network } = useSera();
-  const o = OCCASIONS.find((x) => x.name === card.occasion) ?? OCCASIONS[0];
+  const { network, region } = useSera();
+  const o = ALL_OCCASIONS.find((x) => x.name === card.occasion) ?? region.occasions[0];
   return (
     <section
       className="sa-card"
