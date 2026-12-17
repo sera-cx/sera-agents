@@ -143,11 +143,11 @@ mcp.sera.cx {
 	}
 }
 
-# apps.sera.cx — the open-source starter apps (apps/), one path per app, plus
+# store.sera.cx — the open-source starter apps (apps/), one path per app, plus
 # /catalog.json for the Sera app's Browser tab. Runs only with
 # `docker compose --profile apps up -d --build apps`; until then this site
-# answers 502. DNS for apps.sera.cx must point at this host.
-apps.sera.cx {
+# answers 502. DNS for store.sera.cx must point at this host.
+store.sera.cx {
 	encode zstd gzip
 
 	header {

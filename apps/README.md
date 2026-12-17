@@ -1,6 +1,6 @@
 # Sera starter apps
 
-Small, open-source apps built on Sera for the **Browser** tab of the Sera app, served at `https://apps.sera.cx/<app>/`. Fork one, change it, ship it on your own domain.
+Small, open-source apps built on Sera for the **Browser** tab of the Sera app, served at `https://store.sera.cx/<app>/`. Fork one, change it, ship it on your own domain.
 
 | App             | What it does                                                              | Folder                                                  | Assistant setup tool       |
 | --------------- | ------------------------------------------------------------------------- | ------------------------------------------------------- | -------------------------- |
@@ -47,7 +47,7 @@ npm install
 npm run dev -w payroll     # or any app folder: kutu, travel, fees, …
 ```
 
-Each app builds to static files (`npm run build -w payroll` → `payroll/out/`) that work from a domain root. Set `BASE_PATH=/payroll` to serve under a path instead. Sera serves all of them from one container (`apps/Dockerfile`) at `apps.sera.cx/<app>/`, with `catalog.json` at the root; see [DEPLOY.md](../DEPLOY.md#starter-apps-at-appssera-cx).
+Each app builds to static files (`npm run build -w payroll` → `payroll/out/`) that work from a domain root. Set `BASE_PATH=/payroll` to serve under a path instead. Sera serves all of them from one container (`apps/Dockerfile`) at `store.sera.cx/<app>/`, with `catalog.json` at the root; see [DEPLOY.md](../DEPLOY.md#starter-apps-at-storesera-cx).
 
 ## How the in-app assistant sets an app up
 

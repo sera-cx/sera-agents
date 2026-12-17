@@ -203,7 +203,7 @@ services:
         max-size: "10m"
         max-file: "3"
 
-  # Open-source starter apps (apps/) at apps.sera.cx. Static files only: no
+  # Open-source starter apps (apps/) at store.sera.cx. Static files only: no
   # secrets, no keys. Opt-in: `docker compose --profile apps up -d --build apps`.
   apps:
     profiles: ["apps"]
