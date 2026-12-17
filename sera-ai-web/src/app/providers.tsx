@@ -4,6 +4,7 @@ import { PrivyProvider } from "@privy-io/react-auth";
 import { mainnet, sepolia } from "viem/chains";
 import { NETWORK, PRIVY_APP_ID, PRIVY_CLIENT_ID } from "@/lib/config";
 import { SessionProvider } from "@/lib/session";
+import { TasksProvider } from "@/lib/tasks";
 
 export function Providers({ children }: { children: React.ReactNode }) {
   if (!PRIVY_APP_ID) {
@@ -41,7 +42,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
         supportedChains: [NETWORK === "mainnet" ? mainnet : sepolia],
       }}
     >
-      <SessionProvider>{children}</SessionProvider>
+      <SessionProvider>
+        <TasksProvider>{children}</TasksProvider>
+      </SessionProvider>
     </PrivyProvider>
   );
 }

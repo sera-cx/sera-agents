@@ -3,51 +3,61 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type Block, cardsFrom, TOOL_LABELS, visibleText } from "@/lib/cards";
 import { useSession } from "@/lib/session";
+import { ASK_KEY, type Turn, useTasks } from "@/lib/tasks";
 import { ToolCards } from "./ToolCards";
 
-/** A turn as the API sees it. Assistant content is kept exactly as returned. */
-type Turn = { role: "user"; content: string } | { role: "assistant"; content: Block[] };
-
-const SUGGESTIONS = [
-  "What's in my wallet?",
-  "Quote 100 USDT to MYRT",
-  "Request RM 80 from Sarah",
-  "Show my recent payments",
+/** Quick starts on the home screen. Each one opens a task with this first message. */
+const QUICK_STARTS = [
+  { label: "Pay a bill", ask: "I need to pay a bill." },
+  { label: "Send money", ask: "I want to send money to someone." },
+  { label: "Top up", ask: "How do I add money to my Sera wallet?" },
+  { label: "Cash out", ask: "I want to cash out to my bank." },
+  { label: "Subscribe", ask: "Help me set up a monthly payment." },
+  { label: "Buy", ask: "I want to buy something." },
 ];
 
-const ASK_KEY = "sera-ai:ask-after-sign-in";
-const storeKey = (user: string) => `sera-ai:chat:${user}`;
+/** Ready-made tasks from the Sera apps. */
+const APP_TASKS = [
+  { label: "Pay my team (Gaji)", ask: "Help me pay my team with Gaji." },
+  {
+    label: "Get paid at my shop (Kedai Pay)",
+    ask: "Help me set up Kedai Pay so my shop can get paid.",
+  },
+  {
+    label: "Send home every month (Pulang)",
+    ask: "Help me send money home every month with Pulang.",
+  },
+  { label: "Split a bill (Kongsi)", ask: "Help me split a bill with friends using Kongsi." },
+  { label: "Send an invoice (Invois)", ask: "Help me send an invoice with Invois." },
+];
 
-export function Chat({ prefill }: { prefill?: string }) {
+export function Chat() {
   const { ready, authenticated, login, account, accountError, token, refreshActivity } =
     useSession();
-  const [turns, setTurns] = useState<Turn[]>([]);
-  const [draft, setDraft] = useState(prefill ?? "");
+  const { current, create, setTurns } = useTasks();
+  const [draft, setDraft] = useState("");
   const [streamText, setStreamText] = useState("");
   const [activity, setActivity] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const abort = useRef<AbortController | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!account) return;
-    try {
-      const saved = sessionStorage.getItem(storeKey(account.user_id));
-      if (saved) setTurns(JSON.parse(saved) as Turn[]);
-    } catch {
-      // A broken saved chat just starts fresh.
-    }
-  }, [account]);
+  const turns = current?.turns ?? [];
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: also scroll while a reply streams in.
   useEffect(() => {
-    if (account) sessionStorage.setItem(storeKey(account.user_id), JSON.stringify(turns));
     endRef.current?.scrollIntoView({ block: "end", behavior: "smooth" });
-  }, [turns, account, streamText]);
+  }, [turns.length, streamText]);
+
+  // A fresh draft and no stale error when the person switches tasks.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: run only when the open task changes.
+  useEffect(() => {
+    setError(undefined);
+    setDraft("");
+  }, [current?.id]);
 
   const send = useCallback(
-    async (text: string) => {
+    async (text: string, fresh = false) => {
       const msg = text.trim();
       if (!msg || busy) return;
       // Browsing is open to everyone; asking needs an account. Keep the question and send it after sign-in.
@@ -59,11 +69,12 @@ export function Chat({ prefill }: { prefill?: string }) {
       if (!account) return;
       setError(undefined);
       setDraft("");
+      const id = (!fresh && current?.id) || create(msg);
+      const prior = fresh ? [] : (current?.turns ?? []);
       // Drop a dangling user turn (a failed request) so turns keep alternating.
-      const base =
-        turns.length && turns[turns.length - 1].role === "user" ? turns.slice(0, -1) : turns;
+      const base = prior.at(-1)?.role === "user" ? prior.slice(0, -1) : prior;
       const next: Turn[] = [...base, { role: "user", content: msg }];
-      setTurns(next);
+      setTurns(id, next);
       setBusy(true);
       setStreamText("");
       setActivity(undefined);
@@ -99,13 +110,13 @@ export function Chat({ prefill }: { prefill?: string }) {
             if (ev.type === "text") {
               setActivity(undefined);
               setStreamText((t) => t + ev.text);
-            } else if (ev.type === "tool") setActivity(TOOL_LABELS[ev.name] ?? "Working");
+            } else if (ev.type === "tool") setActivity(TOOL_LABELS[ev.name] ?? "Working on it");
             else if (ev.type === "done") done = ev.content;
             else if (ev.type === "error") setError(ev.message);
           }
         }
         if (done) {
-          setTurns([...next, { role: "assistant", content: done }]);
+          setTurns(id, [...next, { role: "assistant", content: done }]);
           void refreshActivity();
         }
       } catch (e) {
@@ -117,7 +128,7 @@ export function Chat({ prefill }: { prefill?: string }) {
         setActivity(undefined);
       }
     },
-    [busy, turns, token, refreshActivity, authenticated, account, login],
+    [busy, authenticated, login, account, current, create, setTurns, token, refreshActivity],
   );
 
   // Send the question the person typed before signing in, once their wallet is ready.
@@ -126,39 +137,116 @@ export function Chat({ prefill }: { prefill?: string }) {
     const ask = sessionStorage.getItem(ASK_KEY);
     if (!ask) return;
     sessionStorage.removeItem(ASK_KEY);
-    void send(ask);
+    void send(ask, true);
   }, [account, busy, send]);
 
-  function newChat() {
-    abort.current?.abort();
-    setTurns([]);
-    setError(undefined);
-  }
+  const locked = !ready || (authenticated && !account);
+  const composer = (
+    <form
+      className="composer"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void send(draft);
+      }}
+    >
+      <label htmlFor="ask" className="sr-only">
+        Tell Sera what you need
+      </label>
+      <textarea
+        id="ask"
+        rows={current ? 1 : 2}
+        value={draft}
+        maxLength={2000}
+        placeholder={
+          authenticated && !account
+            ? "Getting your account ready…"
+            : current
+              ? "Reply to Sera…"
+              : "Pay my phone bill, send RM 200 to Mum, cancel my gym…"
+        }
+        disabled={locked}
+        onChange={(e) => setDraft(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+            e.preventDefault();
+            void send(draft);
+          }
+        }}
+      />
+      <button
+        type="submit"
+        className="send-btn"
+        aria-label="Send"
+        disabled={locked || busy || !draft.trim()}
+      >
+        <svg
+          aria-hidden="true"
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M12 19V5" />
+          <path d="m5 12 7-7 7 7" />
+        </svg>
+      </button>
+    </form>
+  );
 
-  const empty = turns.length === 0 && !busy;
-  return (
-    <section className="chat-col" aria-label="Chat with Sera">
-      <div className="row" style={{ justifyContent: "space-between", alignItems: "flex-start" }}>
-        <div className="stack" style={{ gap: 8 }}>
-          <h1 className="display">{empty ? "Hi, I'm Sera. What do you need moved?" : "Sera"}</h1>
-          {empty && (
-            <p className="lede">
-              Ask in plain words. I check rates, send, request and convert stablecoins. Anything
-              outside your limits waits for you to approve.
-            </p>
-          )}
-        </div>
-        {!empty && (
-          <button type="button" className="btn btn-sm" onClick={newChat}>
-            New chat
-          </button>
+  if (!current)
+    return (
+      <section className="home" aria-labelledby="home-h">
+        <h1 id="home-h" className="home-title">
+          What do you need done?
+        </h1>
+        {accountError && (
+          <div className="error-box">We couldn't open your account: {accountError}</div>
         )}
-      </div>
+        {composer}
+        <div className="quick">
+          {QUICK_STARTS.map((q) => (
+            <button
+              key={q.label}
+              type="button"
+              className="quick-btn"
+              onClick={() => send(q.ask)}
+              disabled={locked}
+            >
+              {q.label}
+            </button>
+          ))}
+        </div>
+        <div className="ready">
+          <h2 className="ready-h">Ready-made tasks</h2>
+          <div className="ready-list">
+            {APP_TASKS.map((a) => (
+              <button
+                key={a.label}
+                type="button"
+                className="ready-btn"
+                onClick={() => send(a.ask)}
+                disabled={locked}
+              >
+                {a.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        {error && (
+          <div className="error-box" role="alert">
+            {error}
+          </div>
+        )}
+      </section>
+    );
 
-      {accountError && (
-        <div className="error-box">Couldn't set up your Sera wallet: {accountError}</div>
-      )}
-
+  return (
+    <section className="task" aria-label={current.title}>
+      <h1 className="task-title">{current.title}</h1>
       <div className="thread" aria-live="polite">
         {turns.map((t, i) =>
           t.role === "user" ? (
@@ -203,74 +291,7 @@ export function Chat({ prefill }: { prefill?: string }) {
         )}
         <div ref={endRef} />
       </div>
-
-      {empty && (
-        <div className="chips">
-          {SUGGESTIONS.map((s) => (
-            <button
-              key={s}
-              type="button"
-              className="btn btn-sm"
-              onClick={() => send(s)}
-              disabled={!ready || (authenticated && !account)}
-            >
-              {s}
-            </button>
-          ))}
-        </div>
-      )}
-
-      <form
-        className="composer"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void send(draft);
-        }}
-      >
-        <label htmlFor="ask" className="sr-only">
-          Ask Sera
-        </label>
-        <textarea
-          id="ask"
-          rows={1}
-          value={draft}
-          maxLength={2000}
-          placeholder={
-            authenticated && !account
-              ? "Setting up your wallet…"
-              : "Ask Sera to send, request, convert or check…"
-          }
-          disabled={!ready || (authenticated && !account)}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-              e.preventDefault();
-              void send(draft);
-            }
-          }}
-        />
-        <button
-          type="submit"
-          className="send-btn"
-          aria-label="Send"
-          disabled={!ready || (authenticated && !account) || busy || !draft.trim()}
-        >
-          <svg
-            aria-hidden="true"
-            width="18"
-            height="18"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M12 19V5" />
-            <path d="m5 12 7-7 7 7" />
-          </svg>
-        </button>
-      </form>
+      {composer}
     </section>
   );
 }

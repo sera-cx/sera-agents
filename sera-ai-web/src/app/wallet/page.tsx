@@ -5,12 +5,12 @@ import { useEffect, useMemo, useState } from "react";
 import type { Address } from "viem";
 import { Activity } from "@/components/Activity";
 import { SignInCard } from "@/components/AppShell";
-import { ActivityList } from "@/components/SidePanel";
 import { accountApi, type Contact } from "@/lib/account";
 import { shortAddress } from "@/lib/cards";
 import { NETWORK } from "@/lib/config";
 import { groupByCurrency, type Holding, holdings } from "@/lib/sera";
 import { useSession } from "@/lib/session";
+import { askSera } from "@/lib/tasks";
 
 const TOP = 5;
 const DUST = 1;
@@ -72,7 +72,7 @@ export default function WalletPage() {
   return (
     <div className="page">
       <div className="page-head">
-        <span className="eyebrow">Wallet</span>
+        <span className="eyebrow">Your money</span>
         <h1 className="display">{usd ? `$${fmt(usd.total)}` : hs ? "Your money" : "…"}</h1>
         <p className="lede">
           {hs
@@ -86,17 +86,15 @@ export default function WalletPage() {
           <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
             <Link
               className="btn btn-primary"
-              href={`/?ask=${encodeURIComponent("I want to send money")}`}
+              href="/"
+              onClick={() => askSera("I want to send money")}
             >
               Send
             </Link>
-            <Link
-              className="btn"
-              href={`/?ask=${encodeURIComponent("Request money from someone")}`}
-            >
+            <Link className="btn" href="/" onClick={() => askSera("Request money from someone")}>
               Request
             </Link>
-            <Link className="btn" href={`/?ask=${encodeURIComponent("Convert some of my money")}`}>
+            <Link className="btn" href="/" onClick={() => askSera("Convert some of my money")}>
               Convert
             </Link>
             <button type="button" className="btn" onClick={copy}>
@@ -188,7 +186,10 @@ export default function WalletPage() {
               {groups.length > TOP && (
                 <Link
                   className="btn btn-sm"
-                  href={`/?ask=${encodeURIComponent("Tidy my wallet: which small balances could I convert into one coin?")}`}
+                  href="/"
+                  onClick={() =>
+                    askSera("Tidy my wallet: which small balances could I convert into one coin?")
+                  }
                 >
                   Ask Sera to tidy up
                 </Link>
@@ -200,7 +201,6 @@ export default function WalletPage() {
         </div>
 
         <div className="stack">
-          <ActivityList />
           <section className="card stack" style={{ gap: 10 }} aria-labelledby="people-h">
             <div id="people-h" style={{ fontWeight: 600 }}>
               People

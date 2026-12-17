@@ -4,16 +4,17 @@ The browser version of Sera, the AI in the Sera app. Sign in with Privy (same
 wallet as sera.cx), ask Sera to check, send, request or convert stablecoins,
 and approve anything outside your limits on the Approve screen.
 
-- **Sera AI** (`/`): chat. Replies stream from `/api/chat`, which calls
-  `claude-opus-5-5` with the MCP connector pointed at `mcp.sera.cx/mcp`, using
-  the signed-in user's Privy token. Tool results become cards: Waiting for you
-  (approve), Going out soon (10-minute cancel), pay/request links.
-- **Wallet**: balances grouped by currency (top 5, search, small balances
-  hidden), Activity (transactions), People, receive address.
-- **Markets**: FX pairs; Gold and Stocks tabs list XAUT and Ondo tokens as soon
-  as Sera's `/tokens` lists them.
-- **Apps**: Gaji, Kedai Pay, Pulang, Kongsi, Invois.
-- **Me**: account, AI payments (coming soon), sign out.
+- **One assistant, no tabs.** Home is "What do you need done?" with quick starts
+  (Pay a bill, Send money, Top up, Cash out, Subscribe, Buy) and ready-made
+  tasks from the Sera apps (Gaji, Kedai Pay, Pulang, Kongsi, Invois). Anyone can
+  look around; sign-in opens when they send their first request.
+- **Tasks.** Each request is its own chat, listed in the sidebar as Needs you /
+  In progress / Done (saved in the browser per user). Replies stream from
+  `/api/chat`, which calls `claude-opus-5-5` with the MCP connector pointed at
+  `mcp.sera.cx/mcp` using the user's Privy token. Tool results become cards:
+  Needs your OK (approve), Going out soon (10-minute cancel), pay/request links.
+- **Your money** (`/wallet`, from the balance at the top of the sidebar):
+  balances grouped by currency and recent activity.
 - **Approve** (`/approve/:id`): conversions to someone (`send` with
   `receive_as`) are quoted, checked (recipient, taker, max input), signed
   (Sera Intent + permit) and submitted here. Saving or removing a contact and
