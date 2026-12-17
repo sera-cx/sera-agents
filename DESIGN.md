@@ -16,6 +16,9 @@ colors:
   field-ink: "#06120C"
   field-card: "#08150E"
   signal: "#E35420"
+  sera-tint: "#E6FAF0"
+  surface-sunk: "#F5F6F2"
+  signal-tint: "#FCEDE7"
 typography:
   display:
     fontFamily: "IBM Plex Sans, ui-sans-serif, system-ui, sans-serif"
@@ -47,6 +50,7 @@ rounded:
   sm: "8px"
   md: "12px"
   lg: "14px"
+  xl: "20px"
   pill: "9999px"
 components:
   button-primary:
@@ -105,6 +109,11 @@ One green family, held by a deep navy ink and pure white.
 - **Field Card** (#08150E): data-card surface floating on the green field.
 - **Black** (#000000): logo variants only.
 
+### Proposed UI tints (need sign-off)
+- **Sera Tint** (#E6FAF0): success chips and the selected tab; Sera Deep text on it is 4.9:1.
+- **Surface Sunk** (#F5F6F2): Sera's chat bubbles, input wells, grouped rows.
+- **Signal Tint** (#FCEDE7): failed or blocked state background, with ink text and a Signal dot.
+
 ### Alert
 - **Signal** (#E35420): alerts and "don't" markers only. The one non-green.
 
@@ -133,16 +142,21 @@ One green family, held by a deep navy ink and pure white.
 
 ## Shapes
 
-Observed on sera.cx (not in the brand kit): 8px small controls, 12px cards (`rounded-xl`), 14px larger panels, pill for buttons, chips and avatars.
+Observed on sera.cx (not in the brand kit): 8px inputs and small controls, 12px cards (`rounded-xl`), 14px panels and field-cards, 20px chat bubbles, pill for buttons, chips and avatars.
 
 ## Components
 
-The brand kit does not define UI components. These are a starting point built from its tokens; refine them with `/impeccable document` once Sera AI web ships.
+The brand kit does not define UI components. This proposed set is shown live in the Sera design system (Claude artifact, see PR) and needs sign-off.
 
-- **Primary button:** pill, Sera Green fill, Field Ink label; hover Sera Deep with white label.
-- **Card:** white, 12px radius, 1px Rule border, Ink text.
-- **Data card (signature):** Field Card on Sera Green, one white mono figure per card, at most two supporting stats, slim footer bar, single-colour wordmark in the footer.
-- **Mark tile:** the favicon and app icon; always Sera green, never recoloured.
+- **Button:** pill, 44px. Primary = Sera Green fill, Field Ink label, hover Sera Deep with white label. Secondary = white, 1px Ink Muted border. Ghost = Ink Muted text. One primary per view; no red destructive button.
+- **Chip:** mono UPPERCASE status with a dot. Sent = Sera Tint / Sera Deep. Waiting = Surface Sunk, live green dot. Failed = Signal Tint, Ink text, Signal dot.
+- **AmountInput:** 52px, 8px radius, 1px Ink Muted border, mono 20px value, currency right, helper line says what arrives and the fee.
+- **ChatBubble:** person = Ink bubble right; Sera = Surface Sunk bubble left with the green mark; 20px radius, speaker corner 8px.
+- **ApprovalCard ("Waiting for you"):** mono label, amount in 36px mono, recipient, hairline list of what they get / fee / timing, Not now + Approve.
+- **PendingCard ("Going out soon"):** mono countdown, 4px Sera Green progress bar, Ghost Cancel.
+- **WalletRow:** currency in plain words, token in small mono beneath, value right in mono; top 5 then Show all.
+- **TabBar:** Sera AI | Wallet | Apps | Me; Sera AI is always the green pill; current tab Sera Tint pill.
+- **StatCard (Green Field):** Field Card on Sera Green, one white Chivo Mono figure, two stats max, footer bar with white wordmark.
 
 ## Do's and Don'ts
 
