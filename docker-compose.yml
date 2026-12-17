@@ -244,6 +244,45 @@ services:
         max-size: "10m"
         max-file: "3"
 
+  # Open-source starter apps (apps/) at apps.sera.cx. Static files only: no
+  # secrets, no keys. Opt-in: `docker compose --profile apps up -d --build apps`.
+  apps:
+    profiles: ["apps"]
+    build:
+      context: ./apps
+      args:
+        PRIVY_APP_ID: ${APPS_PRIVY_APP_ID:-}
+        SERA_NETWORK: ${APPS_SERA_NETWORK:-sepolia}
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETGID
+      - SETUID
+      - NET_BIND_SERVICE
+    tmpfs:
+      - /tmp
+      - /var/cache/nginx
+      - /var/run
+    expose:
+      - "80"
+    networks:
+      - edge
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O-", "http://127.0.0.1:80/catalog.json"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
   # Public ingress. Terminates TLS (automatic Let's Encrypt) and reverse-proxies
   # to gateway/static over the internal `edge` network. Built from
   # deploy/Dockerfile.caddy so it includes the caddy-ratelimit plugin that the
