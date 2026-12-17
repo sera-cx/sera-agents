@@ -58,7 +58,7 @@ Override the MCP path with `SERA_MCP_DIST` env when running templates/examples t
 
 ## Design and UI work
 
-The repo ships [Impeccable](https://github.com/pbakaus/impeccable) (Apache-2.0) for Claude Code in `.claude/skills/impeccable`, with its design-check hook in `.claude/settings.json`. Product context is in [`PRODUCT.md`](PRODUCT.md); the visual system goes in `DESIGN.md` (create it with `/impeccable document` from the brand guide at https://sera.cx/brand).
+The repo ships [Impeccable](https://github.com/pbakaus/impeccable) (Apache-2.0) for Claude Code in `.claude/skills/impeccable`, with its design-check hook in `.claude/settings.json`. Product context is in [`PRODUCT.md`](PRODUCT.md); the visual system, taken from the brand kit at https://sera.cx/brand, is in [`DESIGN.md`](DESIGN.md), with logo files in `brand/`.
 
 - Review a screen: `/impeccable critique sera-ai-web chat screen`
 - Technical check: `/impeccable audit apps/payroll`

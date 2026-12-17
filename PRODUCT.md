@@ -38,8 +38,8 @@ Sera uses existing stablecoins that Sera supports (no Sera coin) and handles cro
 
 ## Brand Commitments
 
-- Name: "Sera" (the assistant) and "Sera AI" (the web app). The binding brand guide is https://sera.cx/brand. Read it before visual work and record its tokens in `DESIGN.md` with `/impeccable document`.
-- Existing developer site tokens live in `tailwind.config.js` (ink/chalk neutrals, mint accent, Inter and JetBrains Mono). Check them against the brand guide; the brand guide wins.
+- Name: "Sera" (the assistant) and "Sera AI" (the web app). The binding brand guide is https://sera.cx/brand; its tokens and rules are recorded in `DESIGN.md`, and the logo files are in `brand/`.
+- The developer site (`tailwind.config.js`: Inter, JetBrains Mono, dark ink/chalk, mint accent) predates the brand kit and does not match it. New work follows `DESIGN.md`.
 - The bar is world-class UI/UX.
 
 ## Evidence on Hand
