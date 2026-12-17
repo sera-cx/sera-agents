@@ -4,35 +4,55 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { type Block, cardsFrom, TOOL_LABELS, visibleText } from "@/lib/cards";
 import { useSession } from "@/lib/session";
 import { ASK_KEY, type Turn, useTasks } from "@/lib/tasks";
+import { KuihIcon } from "./Kuih";
 import { ToolCards } from "./ToolCards";
 
 /** Quick starts on the home screen. Each one opens a task with this first message. */
 const QUICK_STARTS = [
   { label: "Pay a bill", ask: "I need to pay a bill." },
   { label: "Send money", ask: "I want to send money to someone." },
-  { label: "Top up", ask: "How do I add money to my Sera wallet?" },
+  { label: "Add money", ask: "How do I add money to my Sera account?" },
   { label: "Cash out", ask: "I want to cash out to my bank." },
   { label: "Subscribe", ask: "Help me set up a monthly payment." },
-  { label: "Buy", ask: "I want to buy something." },
+  { label: "Buy something", ask: "I want to buy something." },
 ];
 
-/** Ready-made tasks from the Sera apps. */
-const APP_TASKS = [
-  { label: "Pay my team (Gaji)", ask: "Help me pay my team with Gaji." },
+/** Ready-made helpers: the Sera apps, started as tasks. */
+const HELPERS = [
   {
-    label: "Get paid at my shop (Kedai Pay)",
-    ask: "Help me set up Kedai Pay so my shop can get paid.",
+    name: "Gaji",
+    what: "Pay your team on payday",
+    ask: "Help me pay my team with Gaji.",
+    kind: "pay",
   },
   {
-    label: "Send home every month (Pulang)",
+    name: "Kongsi",
+    what: "Split a bill with friends",
+    ask: "Help me split a bill with friends using Kongsi.",
+    kind: "money",
+  },
+  {
+    name: "Pulang",
+    what: "Send money home every month",
     ask: "Help me send money home every month with Pulang.",
+    kind: "family",
   },
-  { label: "Split a bill (Kongsi)", ask: "Help me split a bill with friends using Kongsi." },
-  { label: "Send an invoice (Invois)", ask: "Help me send an invoice with Invois." },
-];
+  {
+    name: "Invois",
+    what: "Send an invoice, see when it's paid",
+    ask: "Help me send an invoice with Invois.",
+    kind: "bill",
+  },
+] as const;
+
+/** A first name from the sign-in email, when it looks like one ("mei.tan@…" → "Mei"). */
+function firstName(email?: string): string | undefined {
+  const m = email?.split("@")[0].match(/^[a-z]{2,12}/i)?.[0];
+  return m ? m[0].toUpperCase() + m.slice(1).toLowerCase() : undefined;
+}
 
 export function Chat() {
-  const { ready, authenticated, login, account, accountError, token, refreshActivity } =
+  const { ready, authenticated, login, account, accountError, email, token, refreshActivity } =
     useSession();
   const { current, create, setTurns } = useTasks();
   const [draft, setDraft] = useState("");
@@ -162,7 +182,7 @@ export function Chat() {
             ? "Getting your account ready…"
             : current
               ? "Reply to Sera…"
-              : "Pay my phone bill, send RM 200 to Mum, cancel my gym…"
+              : "Pay my phone bill, send RM 200 to Mum…"
         }
         disabled={locked}
         onChange={(e) => setDraft(e.target.value)}
@@ -197,52 +217,60 @@ export function Chat() {
     </form>
   );
 
-  if (!current)
+  if (!current) {
+    const name = authenticated ? firstName(email) : undefined;
     return (
       <section className="home" aria-labelledby="home-h">
-        <h1 id="home-h" className="home-title">
-          What do you need done?
-        </h1>
-        {accountError && (
-          <div className="error-box">We couldn't open your account: {accountError}</div>
-        )}
-        {composer}
-        <div className="quick">
-          {QUICK_STARTS.map((q) => (
-            <button
-              key={q.label}
-              type="button"
-              className="quick-btn"
-              onClick={() => send(q.ask)}
-              disabled={locked}
-            >
-              {q.label}
-            </button>
-          ))}
-        </div>
-        <div className="ready">
-          <h2 className="ready-h">Ready-made tasks</h2>
-          <div className="ready-list">
-            {APP_TASKS.map((a) => (
+        <div className="hero">
+          <h1 id="home-h" className="hero-title">
+            What do you need done{name ? `, ${name}` : ""}?
+          </h1>
+          {composer}
+          <div className="quick">
+            {QUICK_STARTS.map((q) => (
               <button
-                key={a.label}
+                key={q.label}
                 type="button"
-                className="ready-btn"
-                onClick={() => send(a.ask)}
+                className="quick-btn"
+                onClick={() => send(q.ask)}
                 disabled={locked}
               >
-                {a.label}
+                {q.label}
               </button>
             ))}
           </div>
         </div>
+        {accountError && (
+          <div className="error-box">We couldn't open your account: {accountError}</div>
+        )}
         {error && (
           <div className="error-box" role="alert">
             {error}
           </div>
         )}
+        <div className="ready">
+          <h2 className="ready-h">Ready-made helpers</h2>
+          <div className="ready-list">
+            {HELPERS.map((h) => (
+              <button
+                key={h.name}
+                type="button"
+                className="ready-btn"
+                onClick={() => send(h.ask)}
+                disabled={locked}
+              >
+                <KuihIcon kind={h.kind} size={30} />
+                <span>
+                  <span className="ready-name">{h.name}</span>
+                  <span className="ready-what">{h.what}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
       </section>
     );
+  }
 
   return (
     <section className="task" aria-label={current.title}>

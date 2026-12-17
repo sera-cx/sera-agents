@@ -5,9 +5,11 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { Address } from "viem";
 import { NETWORK } from "@/lib/config";
+import { currencyName, money } from "@/lib/money";
 import { groupByCurrency, holdings } from "@/lib/sera";
 import { useSession } from "@/lib/session";
 import { type TaskGroup, useTasks } from "@/lib/tasks";
+import { KuihIcon, kindOf, MoneySlice } from "./Kuih";
 
 export function Brand() {
   return (
@@ -36,31 +38,33 @@ export function SignInCard({ title, text }: { title: string; text: string }) {
   );
 }
 
-const fmt = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 2 });
-
-/** The balance, small: the biggest currency, and how many others. Opens "Your money". */
-function Balance() {
+/** The money card: a layered slice, one layer per currency. Opens "Your money". */
+function MoneyCard() {
   const { account } = useSession();
-  const [text, setText] = useState<string>();
+  const [layers, setLayers] = useState<{ label: string; amount: string }[]>();
   useEffect(() => {
     if (!account) return;
     holdings(account.wallet_address as Address)
-      .then((hs) => {
-        const g = groupByCurrency(hs);
-        if (g.length === 0) return setText("No money yet");
-        const first = g[0];
-        const more = g.length - 1;
-        setText(
-          `${first.currency === "USD" ? "$" : `${first.currency} `}${fmt(first.total)}${more ? ` + ${more} more` : ""}`,
-        );
-      })
-      .catch(() => setText(undefined));
+      .then((hs) =>
+        setLayers(
+          groupByCurrency(hs)
+            .slice(0, 4)
+            .map((g) => ({ label: currencyName(g.currency), amount: money(g.total, g.currency) })),
+        ),
+      )
+      .catch(() => setLayers([]));
   }, [account]);
   if (!account) return null;
   return (
-    <Link href="/wallet" className="balance" aria-label="Your money">
-      <span className="balance-label">Your money</span>
-      <span className="balance-value">{text ?? "…"}</span>
+    <Link href="/wallet" className="money-card">
+      <span className="money-card-h">Your money</span>
+      {layers === undefined ? (
+        <span className="money-card-empty">Counting…</span>
+      ) : layers.length === 0 ? (
+        <span className="money-card-empty">Nothing here yet. Tap to add money.</span>
+      ) : (
+        <MoneySlice layers={layers} />
+      )}
     </Link>
   );
 }
@@ -99,7 +103,8 @@ function TaskList({ onPick }: { onPick(): void }) {
                   onPick();
                 }}
               >
-                {t.title}
+                <KuihIcon kind={kindOf(t.title)} size={18} />
+                <span className="task-link-text">{t.title}</span>
               </button>
             ))}
           </section>
@@ -187,10 +192,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <Brand />
           {NETWORK !== "mainnet" && <span className="test-pill">Test mode</span>}
         </div>
-        <Balance />
         <button type="button" className="btn btn-primary new-task" onClick={newTask}>
-          New task
+          + New task
         </button>
+        <MoneyCard />
         <div className="tasks">
           <TaskList onPick={() => setDrawer(false)} />
         </div>
