@@ -1153,3 +1153,14 @@ h2,
     transition: none;
   }
 }
+@media (max-width: 520px) {
+  .hero::after {
+    width: 64px;
+    height: 64px;
+    right: -22px;
+    top: -22px;
+  }
+  .hero-title {
+    padding-right: 28px;
+  }
+}
