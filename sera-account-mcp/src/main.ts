@@ -59,6 +59,13 @@ function signingKey(): string {
 }
 
 const privyAppId = need("PRIVY_APP_ID");
+const trustClaimedWallet = process.env.SERA_DEV_TRUST_CLAIMED_WALLET === "1";
+if (trustClaimedWallet && production)
+  throw new Error("SERA_DEV_TRUST_CLAIMED_WALLET is for local testing only");
+if (trustClaimedWallet)
+  process.stdout.write(
+    "[sera-account-mcp] SERA_DEV_TRUST_CLAIMED_WALLET=1: wallets are taken from the browser (development only)\n",
+  );
 if (production) need("PRIVY_APP_SECRET");
 const privy = process.env.PRIVY_APP_SECRET
   ? new PrivyClient({ appId: privyAppId, appSecret: process.env.PRIVY_APP_SECRET })
@@ -89,9 +96,16 @@ const privyOnly = makeVerifier({
  * The wallet the Sera app uses for this user: the Ethereum embedded wallet if
  * there is one, otherwise their first linked Ethereum wallet (MetaMask etc.).
  */
-async function resolveAccount(userId: string): Promise<Account | undefined> {
+async function resolveAccount(userId: string, claimed?: string): Promise<Account | undefined> {
   const known = await store.account(userId);
   if (known) return known;
+  // Local testing without the Privy app secret: take the wallet the browser reports. Anyone with
+  // a valid sign-in could claim any address this way, so it is refused in production.
+  if (!privy && trustClaimedWallet && claimed && /^0x[0-9a-fA-F]{40}$/.test(claimed)) {
+    const acct: Account = { userId, walletAddress: claimed };
+    await store.upsertAccount(acct);
+    return acct;
+  }
   if (!privy) throw new Error("PRIVY_APP_SECRET is required to look up wallets");
   const user = await privy.users()._get(userId);
   type W = {

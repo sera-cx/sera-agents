@@ -79,7 +79,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     (async () => {
       for (let i = 0; i < 6; i++) {
         try {
-          setAccount(await accountApi.register(await token()));
+          // The server looks the wallet up with Privy; it uses this address only on a local dev server.
+          setAccount(await accountApi.register(await token(), privy.user?.wallet?.address));
           setAccountError(undefined);
           return;
         } catch (e) {
@@ -93,7 +94,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     })().finally(() => {
       registering.current = false;
     });
-  }, [privy.ready, privy.authenticated, account, token]);
+  }, [privy.ready, privy.authenticated, privy.user?.wallet?.address, account, token]);
 
   useEffect(() => {
     if (!privy.authenticated) {

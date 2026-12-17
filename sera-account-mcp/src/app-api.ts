@@ -30,7 +30,11 @@ export interface AppApiConfig {
   /** Must accept Privy tokens only. */
   verifyPrivy(authorization: string | undefined): Promise<Principal>;
   /** Finds or creates the user's account row from their Privy wallets. */
-  resolveAccount(userId: string): Promise<Account | undefined>;
+  /**
+   * Finds or creates the user's account row from their Privy wallets. `claimed` is the wallet
+   * address the browser says it signed in with; only a local dev server may trust it.
+   */
+  resolveAccount(userId: string, claimed?: string): Promise<Account | undefined>;
 }
 
 function corsHeaders(cfg: AppApiConfig, req: IncomingMessage): Record<string, string> {
@@ -124,7 +128,12 @@ export async function handleApp(
     let m: RegExpExecArray | null;
 
     if (path === "/app/account" && (method === "POST" || method === "GET")) {
-      const acct = await cfg.resolveAccount(user.userId);
+      const body =
+        method === "POST"
+          ? ((await readJson(req)) as { wallet_address?: unknown } | undefined)
+          : undefined;
+      const claimed = typeof body?.wallet_address === "string" ? body.wallet_address : undefined;
+      const acct = await cfg.resolveAccount(user.userId, claimed);
       if (!acct)
         throw new HttpError(
           409,

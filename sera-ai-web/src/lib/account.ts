@@ -60,7 +60,11 @@ async function call<T>(token: string, path: string, init: RequestInit = {}): Pro
 }
 
 export const accountApi = {
-  register: (t: string) => call<Account>(t, "/app/account", { method: "POST" }),
+  register: (t: string, walletAddress?: string) =>
+    call<Account>(t, "/app/account", {
+      method: "POST",
+      body: JSON.stringify(walletAddress ? { wallet_address: walletAddress } : {}),
+    }),
   contacts: (t: string) =>
     call<{ contacts: Contact[] }>(t, "/app/contacts").then((r) => r.contacts),
   pending: (t: string) => call<{ items: Pending[] }>(t, "/app/pending").then((r) => r.items),
