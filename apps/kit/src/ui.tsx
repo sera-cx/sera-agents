@@ -64,7 +64,9 @@ export function AppShell({ app, children }: { app: AppId; children: ReactNode })
         {region.notes[app] ? <Notice>{region.notes[app]}</Notice> : null}
       </main>
       <footer className="sa-foot">
-        <span>Settled by Sera. This app never holds your funds or keys.</span>
+        <span>
+          <strong>Settlement by Sera.cx</strong>. This app never holds your funds or keys.
+        </span>
         <a
           href={`https://github.com/sera-cx/sera-agents/tree/main/apps/${repoPath}`}
           target="_blank"

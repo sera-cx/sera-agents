@@ -20,7 +20,7 @@ test("payroll plan link opens Gaji with the team", () => {
       { name: "Budi", address: A, currency: "IDR", amount: "9000000" },
     ],
   });
-  assert.match(String(out.link), /^https:\/\/gaji\.sera\.cx\/#/);
+  assert.match(String(out.link), /^https:\/\/apps\.sera\.cx\/payroll\/#/);
   const p = plan(out.link);
   assert.equal(p?.kind, "payroll");
   assert.equal(p?.payWith, "USDC");

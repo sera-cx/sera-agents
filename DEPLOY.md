@@ -92,6 +92,26 @@ When you see `certificate obtained successfully` for `agents.sera.cx`, you're li
 
 ---
 
+## Starter apps at apps.sera.cx
+
+The open-source starter apps in [`apps/`](apps/README.md) (payroll, split bills, send home and nine more) are served by the `apps` container under one host: `https://apps.sera.cx/<app>/`, plus `https://apps.sera.cx/catalog.json` for the Sera app's Browser tab. They are static files: no secrets, no keys, no server state. The container is opt-in through the `apps` compose profile, so the rest of the stack is unaffected until you start it.
+
+1. DNS: add an `A` record (or `CNAME`) for `apps` on `sera.cx` pointing at this VM, same as `agents`.
+2. Optional, in `.env`: `APPS_PRIVY_APP_ID=<Privy app id>` turns on browser sign-in (without it, a browser visitor gets demo mode with real quotes and no signing; inside the Sera app the wallet is injected either way). `APPS_SERA_NETWORK=sepolia` is the default; set `mainnet` only when the apps should move real funds. The Privy app must list `https://apps.sera.cx` as an allowed origin.
+3. On the VM:
+
+   ```bash
+   git pull
+   docker compose --profile apps up -d --build apps   # ~3-5 min: builds all 12 apps
+   docker compose restart caddy                       # loads the apps.sera.cx site
+   curl -fsS https://apps.sera.cx/catalog.json | head -c 200
+   curl -fsSI https://apps.sera.cx/payroll/ | head -1  # HTTP/2 200
+   ```
+
+To roll an app change: `git pull && docker compose --profile apps up -d --build apps`.
+
+---
+
 ## Environment
 
 All env vars are read from `.env` next to `docker-compose.yml`. None are required by Compose itself — the gateway runs keyless by default — but you'll typically set at least `SERA_NETWORK`.

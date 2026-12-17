@@ -29,19 +29,20 @@ const currency = z
   .regex(/^[A-Z]{3}$/, "an ISO currency code like MYR")
   .describe("ISO 4217 code, e.g. MYR, USD, SGD, PHP, IDR");
 
+/** Where each app is served. Override per app for a fork on its own domain. */
 export const APP_URLS = {
-  gaji: process.env.GAJI_URL ?? "https://gaji.sera.cx",
-  kongsi: process.env.KONGSI_URL ?? "https://kongsi.sera.cx",
-  pulang: process.env.PULANG_URL ?? "https://pulang.sera.cx",
-  invois: process.env.INVOIS_URL ?? "https://invois.sera.cx",
-  minta: process.env.MINTA_URL ?? "https://minta.sera.cx",
-  pukal: process.env.PUKAL_URL ?? "https://pukal.sera.cx",
-  duitraya: process.env.DUITRAYA_URL ?? "https://duitraya.sera.cx",
-  kutu: process.env.KUTU_URL ?? "https://kutu.sera.cx",
-  tabung: process.env.TABUNG_URL ?? "https://tabung.sera.cx",
-  kembara: process.env.KEMBARA_URL ?? "https://kembara.sera.cx",
-  derma: process.env.DERMA_URL ?? "https://derma.sera.cx",
-  yuran: process.env.YURAN_URL ?? "https://yuran.sera.cx",
+  gaji: process.env.GAJI_URL ?? "https://apps.sera.cx/payroll/",
+  kongsi: process.env.KONGSI_URL ?? "https://apps.sera.cx/split-bills/",
+  pulang: process.env.PULANG_URL ?? "https://apps.sera.cx/send-home/",
+  invois: process.env.INVOIS_URL ?? "https://apps.sera.cx/invoices/",
+  minta: process.env.MINTA_URL ?? "https://apps.sera.cx/request-money/",
+  pukal: process.env.PUKAL_URL ?? "https://apps.sera.cx/bulk-pay/",
+  duitraya: process.env.DUITRAYA_URL ?? "https://apps.sera.cx/gift-money/",
+  kutu: process.env.KUTU_URL ?? "https://apps.sera.cx/kutu/",
+  tabung: process.env.TABUNG_URL ?? "https://apps.sera.cx/savings/",
+  kembara: process.env.KEMBARA_URL ?? "https://apps.sera.cx/travel/",
+  derma: process.env.DERMA_URL ?? "https://apps.sera.cx/donate/",
+  yuran: process.env.YURAN_URL ?? "https://apps.sera.cx/fees/",
 };
 
 export interface AppTool<S extends z.ZodRawShape = z.ZodRawShape> {
