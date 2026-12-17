@@ -32,3 +32,11 @@ test("plan links round-trip", () => {
   assert.deepEqual(decodeState(link.split("#")[1]), plan);
   assert.equal(invoiceTotal(plan), 900);
 });
+
+test("kutu rounds follow the start month and stop at the last member", async () => {
+  const { kutuRound } = await import("./plans");
+  const g = { start: "2027-01", members: [{}, {}, {}] as never };
+  assert.equal(kutuRound(g, new Date("2026-12-20")), 0);
+  assert.equal(kutuRound(g, new Date("2027-02-03")), 1);
+  assert.equal(kutuRound(g, new Date("2028-01-01")), 2);
+});

@@ -26,7 +26,6 @@ import {
 } from "@sera-apps/kit/react";
 import { useEffect, useState } from "react";
 
-const CURRENCIES = ["MYR", "USD", "SGD", "IDR", "PHP", "THB", "EUR"];
 const STORE = "invois:v1";
 
 interface Saved {
@@ -51,7 +50,7 @@ export default function Page() {
     return () => window.removeEventListener("hashchange", read);
   }, []);
   return (
-    <AppShell title="Invois" tagline="Get paid in your currency" repoPath="invoices">
+    <AppShell app="invoices">
       {!loaded ? null : invoice ? <InvoiceView invoice={invoice} /> : <Issuer />}
     </AppShell>
   );
@@ -85,11 +84,11 @@ function useInvoiceStatus(invoice: Invoice) {
 }
 
 function Issuer() {
-  const { address, tokens, network } = useSera();
+  const { address, tokens, network, region } = useSera();
   const [saved, setSaved] = useState<Saved[]>([]);
   const [from, setFrom] = useState("");
   const [toName, setToName] = useState("");
-  const [currency, setCurrency] = useState("MYR");
+  const [currency, setCurrency] = useState(region.currency);
   const [due, setDue] = useState("");
   const [note, setNote] = useState("");
   const [items, setItems] = useState([{ description: "", quantity: 1, price: "" }]);
@@ -239,7 +238,7 @@ function Issuer() {
               value={currency}
               onChange={(e) => setCurrency(e.target.value)}
             >
-              {CURRENCIES.map((c) => (
+              {region.currencies.map((c) => (
                 <option key={c}>{c}</option>
               ))}
             </select>

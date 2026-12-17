@@ -10,6 +10,7 @@
 import { PrivyProvider, usePrivy, useWallets } from "@privy-io/react-auth";
 import {
   createContext,
+  Fragment,
   type ReactNode,
   useCallback,
   useContext,
@@ -28,6 +29,7 @@ import {
   quoteForOutput,
   type Signer,
 } from "./pay";
+import { defaultRegion, detectRegion, REGIONS, type Region } from "./region";
 
 export type WalletMode = "embedded" | "privy" | "demo";
 
@@ -43,6 +45,7 @@ interface SeraCtx {
   login: () => void;
   logout: () => void;
   tokens: SeraToken[];
+  region: Region;
 }
 
 const Ctx = createContext<SeraCtx | null>(null);
@@ -136,7 +139,7 @@ function useTokens(client: SeraClient) {
   return tokens;
 }
 
-export function SeraProvider({ children }: { children: ReactNode }) {
+export function SeraProvider({ children: inner }: { children: ReactNode }) {
   const [mode, setMode] = useState<WalletMode | null>(null);
   useEffect(() => setMode(detectMode()), []);
   const network = useMemo(() => {
@@ -145,7 +148,11 @@ export function SeraProvider({ children }: { children: ReactNode }) {
   }, []);
   const client = useMemo(() => new SeraClient(network), [network]);
   const tokens = useTokens(client);
-  const base = { network, client, tokens };
+  const [regionId, setRegionId] = useState(defaultRegion());
+  useEffect(() => setRegionId(detectRegion()), []);
+  const base = { network, client, tokens, region: REGIONS[regionId] };
+  // Remount the app when the region resolves so regional defaults apply.
+  const children = <Fragment key={regionId}>{inner}</Fragment>;
 
   if (mode === null) {
     return (
@@ -197,7 +204,7 @@ export function SeraProvider({ children }: { children: ReactNode }) {
   );
 }
 
-type Base = Pick<SeraCtx, "network" | "client" | "tokens">;
+type Base = Pick<SeraCtx, "network" | "client" | "tokens" | "region">;
 
 function Embedded({ base, children }: { base: Base; children: ReactNode }) {
   const [address, setAddress] = useState<Address | null>(null);
@@ -364,4 +371,6 @@ export function stepLabel(s: PayStep | null): string {
   }
 }
 
+export * from "./batch";
+export * from "./share";
 export * from "./ui";

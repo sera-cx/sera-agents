@@ -3,11 +3,18 @@
 // the link. The app opens on a review screen; nothing is paid until the user
 // signs there. No tool here can move money, read balances or hold keys.
 import {
+  type BulkPay,
+  type DonationPage,
+  type FeeBill,
+  type GiftRun,
   type Invoice,
   invoiceTotal,
+  type KutuGroup,
   nextPayday,
+  type PaymentRequest,
   type PayrollPlan,
   planLink,
+  type SavingsGoal,
   type SendHomeDraft,
   type SplitBill,
   splitEqually,
@@ -22,11 +29,20 @@ const currency = z
   .regex(/^[A-Z]{3}$/, "an ISO currency code like MYR")
   .describe("ISO 4217 code, e.g. MYR, USD, SGD, PHP, IDR");
 
+/** Where each app is served. Override per app for a fork on its own domain. */
 export const APP_URLS = {
-  gaji: process.env.GAJI_URL ?? "https://gaji.sera.cx",
-  kongsi: process.env.KONGSI_URL ?? "https://kongsi.sera.cx",
-  pulang: process.env.PULANG_URL ?? "https://pulang.sera.cx",
-  invois: process.env.INVOIS_URL ?? "https://invois.sera.cx",
+  gaji: process.env.GAJI_URL ?? "https://apps.sera.cx/payroll/",
+  kongsi: process.env.KONGSI_URL ?? "https://apps.sera.cx/split-bills/",
+  pulang: process.env.PULANG_URL ?? "https://apps.sera.cx/send-home/",
+  invois: process.env.INVOIS_URL ?? "https://apps.sera.cx/invoices/",
+  minta: process.env.MINTA_URL ?? "https://apps.sera.cx/request-money/",
+  pukal: process.env.PUKAL_URL ?? "https://apps.sera.cx/bulk-pay/",
+  duitraya: process.env.DUITRAYA_URL ?? "https://apps.sera.cx/gift-money/",
+  kutu: process.env.KUTU_URL ?? "https://apps.sera.cx/kutu/",
+  tabung: process.env.TABUNG_URL ?? "https://apps.sera.cx/savings/",
+  kembara: process.env.KEMBARA_URL ?? "https://apps.sera.cx/travel/",
+  derma: process.env.DERMA_URL ?? "https://apps.sera.cx/donate/",
+  yuran: process.env.YURAN_URL ?? "https://apps.sera.cx/fees/",
 };
 
 export interface AppTool<S extends z.ZodRawShape = z.ZodRawShape> {
@@ -47,9 +63,18 @@ export const TOOLS = [
     name: "list_sera_apps",
     title: "List Sera apps",
     description:
-      "Apps in the Sera Explore tab, with what each does, its link, source code and setup tools.",
-    shape: {},
-    run: () => catalog.apps,
+      "Apps in the Sera Explore tab, with what each does, its link, source code and setup tools. Each app has a Malaysia edition (Malay names) and a Singapore edition (Chinese names, e.g. 红包 Hóngbāo is the gift money app); pass region to get that edition's names and links.",
+    shape: {
+      region: z
+        .enum(["my", "sg"])
+        .default("my")
+        .describe("my = Malaysia edition, sg = Singapore edition"),
+    },
+    run: (a) =>
+      catalog.apps.map(({ regions, ...app }) => {
+        const r = a.region === "sg" ? regions?.sg : undefined;
+        return r ? { ...app, ...r, name_ms: app.name } : app;
+      }),
   }),
   tool({
     name: "gaji_create_payroll_plan",
@@ -208,6 +233,240 @@ export const TOOLS = [
         currency: a.currency,
         note: "Send this link to the client. It shows Paid once the money arrives.",
       };
+    },
+  }),
+  tool({
+    name: "minta_create_request",
+    title: "Request money with Minta",
+    description:
+      "Make a 'pay me' link and QR for the user. Payers can pay from any stablecoin; the user receives their currency. Leave amount empty for an open amount.",
+    shape: {
+      name: z.string().min(1).max(60).describe("The user's name as payers will see it"),
+      pay_to: address.describe("The user's wallet"),
+      currency,
+      amount: amount.optional(),
+      note: z.string().max(120).optional(),
+    },
+    run(a) {
+      const req: PaymentRequest = {
+        kind: "request",
+        v: 1,
+        name: a.name,
+        payTo: a.pay_to,
+        currency: a.currency,
+        receive: defaultStable(a.currency),
+        amount: a.amount,
+        note: a.note,
+      };
+      return {
+        link: planLink(APP_URLS.minta, req),
+        note: "Share this link or open it to show the QR.",
+      };
+    },
+  }),
+  tool({
+    name: "bayar_pukal_prepare",
+    title: "Prepare a bulk payment run in Bayar Pukal",
+    description:
+      "Prepare a run that pays many suppliers, freelancers or sellers, each in their own currency, from one stablecoin. Returns a link to a review screen.",
+    shape: {
+      title: z.string().min(1).max(80).default("Supplier payments"),
+      pay_with: z.string().default("USDT"),
+      rows: z
+        .array(
+          z.object({
+            name: z.string().min(1).max(80),
+            address,
+            currency,
+            amount,
+            reference: z.string().max(40).optional(),
+          }),
+        )
+        .min(1)
+        .max(100),
+    },
+    run(a) {
+      const run: BulkPay = {
+        kind: "bulk",
+        v: 1,
+        title: a.title,
+        payWith: a.pay_with.toUpperCase(),
+        rows: a.rows,
+      };
+      return { link: planLink(APP_URLS.pukal, run), payments: a.rows.length, note: reviewNote };
+    },
+  }),
+  tool({
+    name: "duit_raya_prepare",
+    title: "Prepare festive gift money in Duit Raya",
+    description:
+      "Prepare gift money (duit raya, ang pao, Deepavali) for a list of people, each in their own currency, with a greeting. Returns a link to review and send.",
+    shape: {
+      occasion: z.enum([
+        "Hari Raya",
+        "Chinese New Year",
+        "Deepavali",
+        "Christmas",
+        "Birthday",
+        "Wedding",
+      ]),
+      from: z.string().min(1).max(60),
+      message: z.string().max(160).optional(),
+      pay_with: z.string().default("USDT"),
+      people: z
+        .array(z.object({ name: z.string().min(1).max(60), address, currency, amount }))
+        .min(1)
+        .max(50),
+    },
+    run(a) {
+      const greet: Record<string, string> = {
+        "Hari Raya": "Selamat Hari Raya, maaf zahir dan batin",
+        "Chinese New Year": "Gong xi fa cai, wishing you a prosperous year",
+        Deepavali: "Happy Deepavali, may light fill your home",
+        Christmas: "Merry Christmas and a happy new year",
+        Birthday: "Happy birthday",
+        Wedding: "Congratulations on your wedding",
+      };
+      const run: GiftRun = {
+        kind: "gift",
+        v: 1,
+        occasion: a.occasion,
+        from: a.from,
+        message: a.message ?? greet[a.occasion],
+        payWith: a.pay_with.toUpperCase(),
+        people: a.people,
+      };
+      return { link: planLink(APP_URLS.duitraya, run), note: reviewNote };
+    },
+  }),
+  tool({
+    name: "kutu_create_group",
+    title: "Start a kutu (rotating savings) group",
+    description:
+      "Set up a rotating savings group: everyone pays the same amount each month and one member collects the pot, in the order given. Returns the group link to share.",
+    shape: {
+      name: z.string().min(1).max(60),
+      currency,
+      amount: amount.describe("Each member's monthly contribution"),
+      day: z.number().int().min(1).max(28).describe("Day of month payments are due"),
+      start: z
+        .string()
+        .regex(/^\d{4}-\d{2}$/)
+        .describe("First month, YYYY-MM"),
+      members: z
+        .array(z.object({ name: z.string().min(1).max(60), address }))
+        .min(2)
+        .max(24),
+    },
+    run(a) {
+      const g: KutuGroup = {
+        kind: "kutu",
+        v: 1,
+        name: a.name,
+        currency: a.currency,
+        receive: defaultStable(a.currency),
+        amount: a.amount,
+        day: a.day,
+        start: a.start,
+        members: a.members,
+      };
+      return {
+        link: planLink(APP_URLS.kutu, g),
+        pot_per_round: (Number(a.amount) * (a.members.length - 1)).toFixed(2),
+        note: "Share the link with the group. Each member pays that round's collector directly.",
+      };
+    },
+  }),
+  tool({
+    name: "tabung_create_goal",
+    title: "Create a savings goal in Tabung",
+    description:
+      "Create a savings goal in the currency the user will spend in, e.g. RM1,500 for Raya by March. Money stays in the user's wallet.",
+    shape: {
+      name: z.string().min(1).max(60),
+      currency,
+      target: amount,
+      by: z
+        .string()
+        .regex(/^\d{4}-\d{2}-\d{2}$/)
+        .optional(),
+    },
+    run(a) {
+      const g: SavingsGoal = {
+        kind: "goal",
+        v: 1,
+        name: a.name,
+        currency: a.currency,
+        target: a.target,
+        by: a.by,
+      };
+      return {
+        link: planLink(APP_URLS.tabung, g),
+        note: "Opening the link adds the goal in Tabung.",
+      };
+    },
+  }),
+  tool({
+    name: "derma_create_page",
+    title: "Create a donation page in Derma",
+    description:
+      "Create a donation or tip page that accepts any stablecoin and pays the cause in one currency. Returns the page link.",
+    shape: {
+      name: z.string().min(1).max(80),
+      about: z.string().max(500).default(""),
+      pay_to: address,
+      currency,
+      presets: z.array(amount).min(1).max(6).default(["10", "30", "50", "100"]),
+      goal: amount.optional(),
+    },
+    run(a) {
+      const p: DonationPage = {
+        kind: "donate",
+        v: 1,
+        name: a.name,
+        about: a.about,
+        payTo: a.pay_to,
+        currency: a.currency,
+        receive: defaultStable(a.currency),
+        presets: a.presets,
+        goal: a.goal,
+      };
+      return { link: planLink(APP_URLS.derma, p) };
+    },
+  }),
+  tool({
+    name: "yuran_create_fee_link",
+    title: "Create a fee payment link in Yuran",
+    description:
+      "For a school or tuition centre: create a link a parent can pay from any stablecoin, with the fee reference and a printable receipt.",
+    shape: {
+      institution: z.string().min(1).max(80),
+      pay_to: address,
+      currency,
+      amount,
+      reference: z.string().min(1).max(40),
+      student: z.string().max(80).optional(),
+      description: z.string().max(120).optional(),
+      due: z
+        .string()
+        .regex(/^\d{4}-\d{2}-\d{2}$/)
+        .optional(),
+    },
+    run(a) {
+      const f: FeeBill = {
+        kind: "fee",
+        v: 1,
+        institution: a.institution,
+        payTo: a.pay_to,
+        currency: a.currency,
+        receive: defaultStable(a.currency),
+        amount: a.amount,
+        reference: a.reference,
+        student: a.student,
+        description: a.description,
+        due: a.due,
+      };
+      return { link: planLink(APP_URLS.yuran, f) };
     },
   }),
 ];

@@ -8,6 +8,14 @@
     "split-bills",
     "send-home",
     "invoices",
+    "request-money",
+    "bulk-pay",
+    "gift-money",
+    "kutu",
+    "savings",
+    "travel",
+    "donate",
+    "fees",
     "mcp"
   ],
   "scripts": {

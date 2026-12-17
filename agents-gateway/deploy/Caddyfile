@@ -142,3 +142,36 @@ mcp.sera.cx {
 		}
 	}
 }
+
+# apps.sera.cx — the open-source starter apps (apps/), one path per app, plus
+# /catalog.json for the Sera app's Browser tab. Runs only with
+# `docker compose --profile apps up -d --build apps`; until then this site
+# answers 502. DNS for apps.sera.cx must point at this host.
+apps.sera.cx {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "accelerometer=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()"
+		# Popups stay usable for Privy's Google/Apple sign-in.
+		Cross-Origin-Opener-Policy "same-origin-allow-popups"
+		# Next's static export ships inline bootstrap scripts, hence 'unsafe-inline'.
+		# connect-src is open to https/wss: the apps call the Sera API, a public
+		# RPC, Privy and WalletConnect. Framing is limited to Sera's own hosts.
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https: wss:; frame-src https://auth.privy.io https://verify.walletconnect.com https://verify.walletconnect.org; frame-ancestors 'self' https://*.sera.cx; object-src 'none'; base-uri 'self'; form-action 'self'"
+		-Server
+	}
+
+	handle {
+		rate_limit {
+			zone apps_static {
+				key    {remote_host}
+				events 600
+				window 1m
+			}
+		}
+		reverse_proxy apps:80
+	}
+}

@@ -53,8 +53,6 @@ export interface PayrollPlan {
   people: { name: string; address: string; currency: string; receive?: string; amount: string }[];
 }
 
-export type Plan = SplitBill | Invoice | SendHomeDraft | PayrollPlan;
-
 export function invoiceTotal(inv: Pick<Invoice, "items">): number {
   return inv.items.reduce((s, i) => s + i.quantity * Number(i.price), 0);
 }
@@ -85,3 +83,129 @@ export function splitEqually(total: string, n: number, dp = 2): string[] {
     return (c / scale).toFixed(dp);
   });
 }
+
+/** Minta: "pay me" link or QR. */
+export interface PaymentRequest {
+  kind: "request";
+  v: 1;
+  /** Who is asking, shown to the payer. */
+  name: string;
+  payTo: string;
+  currency: string;
+  receive: string;
+  /** Fixed amount; omit to let the payer type one. */
+  amount?: string;
+  note?: string;
+  fromBlock?: string;
+}
+
+/** Bayar Pukal: pay many people or suppliers in one run. */
+export interface BulkPay {
+  kind: "bulk";
+  v: 1;
+  title: string;
+  payWith: string;
+  rows: { name: string; address: string; currency: string; amount: string; reference?: string }[];
+}
+
+/** Duit Raya: gift money to a list of people, with a greeting each can open. */
+export interface GiftRun {
+  kind: "gift";
+  v: 1;
+  occasion: string;
+  from: string;
+  message: string;
+  payWith: string;
+  people: { name: string; address: string; currency: string; amount: string }[];
+}
+
+/** The card a gift recipient opens. */
+export interface GiftCard {
+  kind: "gift-card";
+  v: 1;
+  occasion: string;
+  from: string;
+  to: string;
+  message: string;
+  amount: string;
+  currency: string;
+  tx?: string;
+}
+
+/** Kutu: rotating savings. Each round everyone pays that round's collector. */
+export interface KutuGroup {
+  kind: "kutu";
+  v: 1;
+  name: string;
+  currency: string;
+  receive: string;
+  /** Each member's contribution per round. */
+  amount: string;
+  /** Day of month the round is due. */
+  day: number;
+  /** ISO month of round 1, e.g. "2027-01". */
+  start: string;
+  /** In collection order. */
+  members: { name: string; address: string }[];
+  fromBlock?: string;
+}
+
+/** Derma: a donation or tip page. */
+export interface DonationPage {
+  kind: "donate";
+  v: 1;
+  name: string;
+  about: string;
+  payTo: string;
+  currency: string;
+  receive: string;
+  presets: string[];
+  goal?: string;
+  fromBlock?: string;
+}
+
+/** Yuran: pay a fee to an institution, with a reference and a receipt. */
+export interface FeeBill {
+  kind: "fee";
+  v: 1;
+  institution: string;
+  payTo: string;
+  currency: string;
+  receive: string;
+  amount: string;
+  reference: string;
+  student?: string;
+  description?: string;
+  due?: string;
+}
+
+/** Tabung: a savings goal kept in the user's own wallet. */
+export interface SavingsGoal {
+  kind: "goal";
+  v: 1;
+  name: string;
+  currency: string;
+  target: string;
+  by?: string;
+}
+
+/** Kutu: round index (0-based) for a date, from the group's start month. */
+export function kutuRound(g: Pick<KutuGroup, "start" | "members">, at = new Date()): number {
+  const [y, m] = g.start.split("-").map(Number);
+  const months = (at.getUTCFullYear() - y) * 12 + (at.getUTCMonth() + 1 - m);
+  return Math.max(0, Math.min(g.members.length - 1, months));
+}
+
+export type Plan =
+  | SplitBill
+  | Invoice
+  | SendHomeDraft
+  | PayrollPlan
+  | PaymentRequest
+  | BulkPay
+  | GiftRun
+  | GiftCard
+  | KutuGroup
+  | DonationPage
+  | FeeBill
+  | SavingsGoal;

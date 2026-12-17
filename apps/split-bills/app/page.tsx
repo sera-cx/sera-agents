@@ -27,8 +27,6 @@ import {
 } from "@sera-apps/kit/react";
 import { useEffect, useMemo, useState } from "react";
 
-const CURRENCIES = ["MYR", "USD", "SGD", "IDR", "PHP", "THB", "EUR"];
-
 export default function Page() {
   const [bill, setBill] = useState<SplitBill | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -44,21 +42,17 @@ export default function Page() {
   }, []);
 
   return (
-    <AppShell
-      title="Kongsi"
-      tagline="Split a bill, settle in any stablecoin"
-      repoPath="split-bills"
-    >
+    <AppShell app="split-bills">
       {!loaded ? null : bill ? <BillView bill={bill} /> : <NewBill />}
     </AppShell>
   );
 }
 
 function NewBill() {
-  const { address, network, tokens } = useSera();
+  const { address, network, tokens, region } = useSera();
   const [title, setTitle] = useState("");
   const [total, setTotal] = useState("");
-  const [currency, setCurrency] = useState("MYR");
+  const [currency, setCurrency] = useState(region.currency);
   const [names, setNames] = useState<string[]>(["Me", ""]);
   const [custom, setCustom] = useState(false);
   const [shares, setShares] = useState<string[]>([]);
@@ -124,7 +118,7 @@ function NewBill() {
         <Field label="What was it for?">
           <input
             className="sa-input"
-            placeholder="Dinner at Jalan Alor"
+            placeholder={region.examples.splitFor}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
           />
@@ -145,7 +139,7 @@ function NewBill() {
               value={currency}
               onChange={(e) => setCurrency(e.target.value)}
             >
-              {CURRENCIES.map((c) => (
+              {region.currencies.map((c) => (
                 <option key={c}>{c}</option>
               ))}
             </select>

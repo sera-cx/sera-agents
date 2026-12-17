@@ -5,6 +5,7 @@
 import {
   CURRENCY_SYMBOL,
   money,
+  REGIONS,
   readHashState,
   type SendHomeDraft,
   tokenForCurrency,
@@ -38,17 +39,7 @@ interface Sent {
   tradeId?: string;
 }
 
-const COUNTRIES: { currency: string; label: string }[] = [
-  { currency: "MYR", label: "Malaysia" },
-  { currency: "IDR", label: "Indonesia" },
-  { currency: "PHP", label: "Philippines" },
-  { currency: "INR", label: "India" },
-  { currency: "THB", label: "Thailand" },
-  { currency: "VND", label: "Vietnam" },
-  { currency: "SGD", label: "Singapore" },
-  { currency: "USD", label: "United States" },
-  { currency: "EUR", label: "Euro area" },
-];
+const ALL_COUNTRIES = Object.values(REGIONS).flatMap((r) => r.sendHome);
 
 const STORE = "pulang:v1";
 
@@ -108,7 +99,7 @@ export default function Page() {
   }
 
   return (
-    <AppShell title="Pulang" tagline="Send money home, in their currency" repoPath="send-home">
+    <AppShell app="send-home">
       <Card>
         <div className="sa-between">
           <h2>Send to</h2>
@@ -128,7 +119,7 @@ export default function Page() {
                 <div className="sa-grow">
                   <div>{r.name}</div>
                   <div className="sa-sub">
-                    {COUNTRIES.find((c) => c.currency === r.currency)?.label ?? r.currency} ·{" "}
+                    {ALL_COUNTRIES.find((c) => c.currency === r.currency)?.label ?? r.currency} ·{" "}
                     {shortAddress(r.address)}
                   </div>
                 </div>
@@ -185,7 +176,6 @@ export default function Page() {
               to={to}
               recipient={person.address as `0x${string}`}
               amountOut={amountOut}
-              payWith={["USDC", "USDT", "MYRT", "XSGD"]}
               defaultPayWith={payWith}
               cta={`Send ${sym}${money(amount)}`}
               onPaid={(r) =>
@@ -244,14 +234,15 @@ function AddRecipient({
 }) {
   const [name, setName] = useState("");
   const [address, setAddress] = useState("");
-  const [currency, setCurrency] = useState("PHP");
+  const { region } = useSera();
+  const [currency, setCurrency] = useState(region.sendHome[0].currency);
   const valid = name.trim() && isAddress(address);
   return (
     <div className="sa-pay">
       <Field label="Name">
         <input
           className="sa-input"
-          placeholder="Mak"
+          placeholder={region.examples.sendHomeName}
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
@@ -269,7 +260,7 @@ function AddRecipient({
       </Field>
       <Field label="Country">
         <select className="sa-input" value={currency} onChange={(e) => setCurrency(e.target.value)}>
-          {COUNTRIES.map((c) => (
+          {region.sendHome.map((c) => (
             <option key={c.currency} value={c.currency}>
               {c.label} ({c.currency})
             </option>
