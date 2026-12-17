@@ -1,4 +1,4 @@
-# Every starter app as one static site: apps.sera.cx/<app>/ plus /catalog.json.
+# Every starter app as one static site: store.sera.cx/<app>/ plus /catalog.json.
 # Build context is apps/. Public build-time settings only (no secrets):
 #   PRIVY_APP_ID   Privy app id for browser sign-in (optional; demo mode without)
 #   SERA_NETWORK   sepolia (default) or mainnet
