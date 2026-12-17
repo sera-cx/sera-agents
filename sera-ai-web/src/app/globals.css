@@ -262,10 +262,10 @@ button:disabled {
     top: 0;
     transform: translateX(-105%);
     transition: transform 0.2s ease;
-    box-shadow: 0 0 40px rgb(0 0 0 / 0.15);
   }
   .side.open {
     transform: none;
+    box-shadow: 0 0 40px rgb(0 0 0 / 0.15);
   }
   .scrim {
     display: block;
@@ -1032,25 +1032,25 @@ h2,
   gap: 18px;
   position: relative;
   overflow: hidden;
+  padding-bottom: calc(clamp(24px, 4vw, 40px) + 21px);
 }
 .hero::after {
-  /* A kuih slice peeking from the corner. */
+  /* The kuih lapis strip along the bottom edge: seven layers. */
   content: "";
   position: absolute;
-  right: -18px;
-  top: -18px;
-  width: 92px;
-  height: 92px;
-  border-radius: 18px;
-  transform: rotate(14deg);
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 21px;
   background: linear-gradient(
-    var(--pink) 0 25%,
-    var(--cream) 25% 37%,
-    var(--yolk) 37% 62%,
-    var(--cream) 62% 74%,
-    var(--sera) 74% 100%
+    var(--pink) 0 3px,
+    var(--cream) 3px 6px,
+    var(--yolk) 6px 9px,
+    var(--sera) 9px 12px,
+    var(--lilac) 12px 15px,
+    var(--caramel) 15px 18px,
+    var(--gula) 18px 21px
   );
-  opacity: 0.9;
 }
 .hero-title {
   margin: 0;
@@ -1153,14 +1153,59 @@ h2,
     transition: none;
   }
 }
-@media (max-width: 520px) {
-  .hero::after {
-    width: 64px;
-    height: 64px;
-    right: -22px;
-    top: -22px;
+
+/* Quick starts: kuih icon + label, full strength even before sign-in finishes loading */
+.hero .quick-btn {
+  height: 52px;
+  padding: 0 18px 0 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.quick-btn:disabled,
+.ready-btn:disabled,
+.send-btn:disabled {
+  opacity: 1;
+}
+
+/* Ready-made helpers: one white card with a 2x2 list */
+.ready-list {
+  background: var(--card);
+  border: 2px solid var(--line);
+  border-radius: 22px;
+  box-shadow: 0 4px 0 var(--line);
+  padding: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+.ready-btn {
+  border: 0;
+  box-shadow: none;
+  border-radius: 16px;
+  background: transparent;
+}
+.ready-btn:hover:not(:disabled) {
+  background: var(--canvas);
+}
+.ready-btn:active:not(:disabled) {
+  transform: none;
+  box-shadow: none;
+  background: var(--sera-tint);
+}
+@media (max-width: 560px) {
+  .ready-list {
+    grid-template-columns: 1fr;
   }
-  .hero-title {
-    padding-right: 28px;
-  }
+}
+
+/* Send: always solid pandan with an ink arrow */
+.send-btn,
+.send-btn:disabled {
+  background: var(--sera);
+  color: var(--ink);
+}
+.topbar-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }

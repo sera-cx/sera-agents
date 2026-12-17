@@ -9,13 +9,13 @@ import { ToolCards } from "./ToolCards";
 
 /** Quick starts on the home screen. Each one opens a task with this first message. */
 const QUICK_STARTS = [
-  { label: "Pay a bill", ask: "I need to pay a bill." },
-  { label: "Send money", ask: "I want to send money to someone." },
-  { label: "Add money", ask: "How do I add money to my Sera account?" },
-  { label: "Cash out", ask: "I want to cash out to my bank." },
-  { label: "Subscribe", ask: "Help me set up a monthly payment." },
-  { label: "Buy something", ask: "I want to buy something." },
-];
+  { label: "Pay a bill", kind: "bill", ask: "I need to pay a bill." },
+  { label: "Send money", kind: "money", ask: "I want to send money to someone." },
+  { label: "Add money", kind: "money", ask: "How do I add money to my Sera account?" },
+  { label: "Cash out", kind: "pay", ask: "I want to cash out to my bank." },
+  { label: "Subscribe", kind: "subscription", ask: "Help me set up a monthly payment." },
+  { label: "Buy something", kind: "shop", ask: "I want to buy something." },
+] as const;
 
 /** Ready-made helpers: the Sera apps, started as tasks. */
 const HELPERS = [
@@ -235,6 +235,7 @@ export function Chat() {
                 onClick={() => send(q.ask)}
                 disabled={locked}
               >
+                <KuihIcon kind={q.kind} size={36} />
                 {q.label}
               </button>
             ))}

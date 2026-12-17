@@ -171,7 +171,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <path d="M4 7h16M4 12h16M4 17h10" />
           </svg>
         </button>
-        <Brand />
+        <span className="topbar-brand">
+          <Brand />
+          {NETWORK !== "mainnet" && <span className="test-pill">Test mode</span>}
+        </span>
         <button type="button" className="icon-btn" aria-label="New task" onClick={newTask}>
           <svg
             aria-hidden="true"
