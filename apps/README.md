@@ -7,7 +7,7 @@ Small, open-source apps built on Sera for the **Browser** tab of the Sera app, s
 | **Gaji**        | Payroll for small teams: each person paid in their own currency on payday | [`payroll/`](payroll)                                   | `gaji_create_payroll_plan` |
 | **Kongsi**      | Split a bill; everyone pays their share in any stablecoin                 | [`split-bills/`](split-bills)                           | `kongsi_create_split_bill` |
 | **Pulang**      | Send money home in your family's currency                                 | [`send-home/`](send-home)                               | `pulang_prepare_send`      |
-| **Invois**      | Invoices anyone can pay from any stablecoin                               | [`invoices/`](invoices)                                 | `invois_create_invoice`    |
+| **Invoice**     | Invoices anyone can pay from any stablecoin                               | [`invoices/`](invoices)                                 | `invoice_create`           |
 | **Minta**       | "Pay me" link or QR; payer uses any stablecoin                            | [`request-money/`](request-money)                       | `minta_create_request`     |
 | **Bayar Pukal** | Pay many suppliers at once from a CSV                                     | [`bulk-pay/`](bulk-pay)                                 | `bayar_pukal_prepare`      |
 | **Duit Raya**   | Festive gift money with a greeting card                                   | [`gift-money/`](gift-money)                             | `duit_raya_prepare`        |
@@ -20,7 +20,7 @@ Small, open-source apps built on Sera for the **Browser** tab of the Sera app, s
 
 [`catalog.json`](catalog.json) is the Explore listing for all of them.
 
-![Gaji, Kongsi, Pulang and Invois on live Sepolia quotes](docs/screens.png)
+![Gaji, Kongsi, Pulang and Invoice on live Sepolia quotes](docs/screens.png)
 
 ![Minta, Bayar Pukal, Duit Raya, Kutu, Tabung, Kembara, Derma and Yuran](docs/screens-more.png)
 
@@ -80,7 +80,7 @@ The same twelve apps ship a Singapore edition. Only names, defaults, example tex
 | payroll       | Gaji        | 发薪 Fāxīn              |
 | split-bills   | Kongsi      | 分账 Fēnzhàng           |
 | send-home     | Pulang      | 汇家 Huìjiā             |
-| invoices      | Invois      | 发票 Fāpiào             |
+| invoices      | Invoice     | 发票 Fāpiào             |
 | request-money | Minta       | 收款 Shōukuǎn           |
 | bulk-pay      | Bayar Pukal | 批量付 Pīliàng fù       |
 | gift-money    | Duit Raya   | 红包 Hóngbāo            |

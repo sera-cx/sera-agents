@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Providers } from "./providers";
 
 export const metadata: Metadata = {
-  title: "Invois · Built on Sera",
+  title: "Invoice · Built on Sera",
   description: "Send an invoice anyone can pay in any stablecoin, settled through Sera.",
 };
 

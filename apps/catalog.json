@@ -76,14 +76,14 @@
       }
     },
     {
-      "id": "invois",
-      "name": "Invois",
+      "id": "invoice",
+      "name": "Invoice",
       "category": "Business",
       "summary": "Send an invoice anyone can pay from any stablecoin.",
       "by": "Sera",
       "url": "https://store.sera.cx/invoices/",
       "source": "https://github.com/sera-cx/sera-agents/tree/main/apps/invoices",
-      "mcp_tools": ["invois_create_invoice"],
+      "mcp_tools": ["invoice_create"],
       "regions": {
         "sg": {
           "name": "发票",

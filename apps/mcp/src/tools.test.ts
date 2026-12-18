@@ -48,7 +48,7 @@ test("bad addresses are refused", () => {
 });
 
 test("invoice total", () => {
-  const out = call("invois_create_invoice", {
+  const out = call("invoice_create", {
     from: "Studio",
     to: "Kopi Co",
     currency: "MYR",
