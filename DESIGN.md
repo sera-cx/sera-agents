@@ -109,7 +109,7 @@ One green family, held by a deep navy ink and pure white.
 - **Field Card** (#08150E): data-card surface floating on the green field.
 - **Black** (#000000): logo variants only.
 
-### Proposed UI tints (need sign-off)
+### UI tints
 - **Sera Tint** (#E6FAF0): success chips and the selected tab; Sera Deep text on it is 4.9:1.
 - **Surface Sunk** (#F5F6F2): Sera's chat bubbles, input wells, grouped rows.
 - **Signal Tint** (#FCEDE7): failed or blocked state background, with ink text and a Signal dot.
@@ -146,7 +146,7 @@ Observed on sera.cx (not in the brand kit): 8px inputs and small controls, 12px 
 
 ## Components
 
-The brand kit does not define UI components. This proposed set is shown live in the Sera design system (Claude artifact, see PR) and needs sign-off.
+The brand kit does not define UI components. This set was approved on 2026-12-18 and is shown on sera.cx/brand § 07 and in the Sera design system.
 
 - **Button:** pill, 44px. Primary = Sera Green fill, Field Ink label, hover Sera Deep with white label. Secondary = white, 1px Ink Muted border. Ghost = Ink Muted text. One primary per view; no red destructive button.
 - **Chip:** mono UPPERCASE status with a dot. Sent = Sera Tint / Sera Deep. Waiting = Surface Sunk, live green dot. Failed = Signal Tint, Ink text, Signal dot.
