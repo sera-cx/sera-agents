@@ -1,5 +1,5 @@
 "use client";
-// Invois: make an invoice, send the link, get paid in your currency. The
+// Invoice: make an invoice, send the link, get paid in your currency. The
 // payer can pay from any stablecoin; Sera converts and settles to you. Paid
 // status is read from on-chain transfers, so there is no server.
 import {
@@ -26,7 +26,7 @@ import {
 } from "@sera-apps/kit/react";
 import { useEffect, useState } from "react";
 
-const STORE = "invois:v1";
+const STORE = "invoice:v1";
 
 interface Saved {
   invoice: Invoice;

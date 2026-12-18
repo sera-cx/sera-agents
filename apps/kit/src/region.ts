@@ -106,7 +106,7 @@ export const REGIONS: Record<RegionId, Region> = {
       payroll: { name: "Gaji", tagline: "Pay your team in their own currency" },
       "split-bills": { name: "Kongsi", tagline: "Split a bill, settle in any stablecoin" },
       "send-home": { name: "Pulang", tagline: "Send money home, in their currency" },
-      invoices: { name: "Invois", tagline: "Get paid in your currency" },
+      invoices: { name: "Invoice", tagline: "Get paid in your currency" },
       "request-money": { name: "Minta", tagline: "Get paid with a link or QR" },
       "bulk-pay": { name: "Bayar Pukal", tagline: "Pay many people in one run" },
       "gift-money": { name: "Duit Raya", tagline: "Gift money, in their currency" },

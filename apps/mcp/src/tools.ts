@@ -34,7 +34,7 @@ export const APP_URLS = {
   gaji: process.env.GAJI_URL ?? "https://store.sera.cx/payroll/",
   kongsi: process.env.KONGSI_URL ?? "https://store.sera.cx/split-bills/",
   pulang: process.env.PULANG_URL ?? "https://store.sera.cx/send-home/",
-  invois: process.env.INVOIS_URL ?? "https://store.sera.cx/invoices/",
+  invoice: process.env.INVOICE_URL ?? "https://store.sera.cx/invoices/",
   minta: process.env.MINTA_URL ?? "https://store.sera.cx/request-money/",
   pukal: process.env.PUKAL_URL ?? "https://store.sera.cx/bulk-pay/",
   duitraya: process.env.DUITRAYA_URL ?? "https://store.sera.cx/gift-money/",
@@ -187,8 +187,8 @@ export const TOOLS = [
     },
   }),
   tool({
-    name: "invois_create_invoice",
-    title: "Create an invoice in Invois",
+    name: "invoice_create",
+    title: "Create an invoice in Invoice",
     description:
       "Create an invoice the user can send to a client. The client can pay from any stablecoin and the user receives their own currency. Returns the payment link.",
     shape: {
@@ -228,7 +228,7 @@ export const TOOLS = [
         note: a.note,
       };
       return {
-        link: planLink(APP_URLS.invois, inv),
+        link: planLink(APP_URLS.invoice, inv),
         total: invoiceTotal(inv).toFixed(2),
         currency: a.currency,
         note: "Send this link to the client. It shows Paid once the money arrives.",
