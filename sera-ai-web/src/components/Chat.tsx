@@ -38,9 +38,9 @@ const HELPERS = [
     kind: "family",
   },
   {
-    name: "Invois",
+    name: "Invoice",
     what: "Send an invoice, see when it's paid",
-    ask: "Help me send an invoice with Invois.",
+    ask: "Help me send an invoice.",
     kind: "bill",
   },
 ] as const;

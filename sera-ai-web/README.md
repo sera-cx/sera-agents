@@ -6,7 +6,7 @@ and approve anything outside your limits on the Approve screen.
 
 - **One assistant, no tabs.** Home is "What do you need done?" with quick starts
   (Pay a bill, Send money, Top up, Cash out, Subscribe, Buy) and ready-made
-  tasks from the Sera apps (Gaji, Kedai Pay, Pulang, Kongsi, Invois). Anyone can
+  tasks from the Sera apps (Gaji, Kedai Pay, Pulang, Kongsi, Invoice). Anyone can
   look around; sign-in opens when they send their first request.
 - **Tasks.** Each request is its own chat, listed in the sidebar as Needs you /
   In progress / Done (saved in the browser per user). Replies stream from
