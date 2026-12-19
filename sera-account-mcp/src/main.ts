@@ -11,9 +11,10 @@
  *   MCP_MODE                         full (default) or directory
  *   SERA_API_URL                     default https://api.sera.cx/api/v1
  *   SERA_API_KEY, SERA_API_SECRET    for balances and history
- *   SERA_APPROVE_URL, SERA_PAY_URL   app links (defaults https://fx.sera.cx/approve, https://pay.sera.cx)
+ *   SERA_APPROVE_URL, SERA_PAY_URL   app links (defaults https://fx.sera.cx/ai/approve, https://pay.sera.cx)
  *   STRONG_CONFIRM_ABOVE_MYR         default 5000
  *   SERA_SIGNER_KEY                  enables the executor for tier 1 payments (base64 PKCS8 P-256)
+ *   SERA_APP_ORIGINS                 comma-separated browser origins for /app/* (default https://fx.sera.cx)
  */
 import { generateKeyPairSync, randomUUID } from "node:crypto";
 import { PrivyClient } from "@privy-io/node";
@@ -58,6 +59,13 @@ function signingKey(): string {
 }
 
 const privyAppId = need("PRIVY_APP_ID");
+const trustClaimedWallet = process.env.SERA_DEV_TRUST_CLAIMED_WALLET === "1";
+if (trustClaimedWallet && production)
+  throw new Error("SERA_DEV_TRUST_CLAIMED_WALLET is for local testing only");
+if (trustClaimedWallet)
+  process.stdout.write(
+    "[sera-account-mcp] SERA_DEV_TRUST_CLAIMED_WALLET=1: wallets are taken from the browser (development only)\n",
+  );
 if (production) need("PRIVY_APP_SECRET");
 const privy = process.env.PRIVY_APP_SECRET
   ? new PrivyClient({ appId: privyAppId, appSecret: process.env.PRIVY_APP_SECRET })
@@ -88,9 +96,16 @@ const privyOnly = makeVerifier({
  * The wallet the Sera app uses for this user: the Ethereum embedded wallet if
  * there is one, otherwise their first linked Ethereum wallet (MetaMask etc.).
  */
-async function resolveAccount(userId: string): Promise<Account | undefined> {
+async function resolveAccount(userId: string, claimed?: string): Promise<Account | undefined> {
   const known = await store.account(userId);
   if (known) return known;
+  // Local testing without the Privy app secret: take the wallet the browser reports. Anyone with
+  // a valid sign-in could claim any address this way, so it is refused in production.
+  if (!privy && trustClaimedWallet && claimed && /^0x[0-9a-fA-F]{40}$/.test(claimed)) {
+    const acct: Account = { userId, walletAddress: claimed };
+    await store.upsertAccount(acct);
+    return acct;
+  }
   if (!privy) throw new Error("PRIVY_APP_SECRET is required to look up wallets");
   const user = await privy.users()._get(userId);
   type W = {
@@ -139,7 +154,7 @@ const deps: Deps = {
     return BigInt(q.route_params.minOutputAmount) / 10n ** BigInt(Math.max(0, myrt.decimals - 2));
   },
   strongConfirmAbove: BigInt(Number(process.env.STRONG_CONFIRM_ABOVE_MYR ?? 5000) * 100),
-  approveUrl: process.env.SERA_APPROVE_URL ?? "https://fx.sera.cx/approve",
+  approveUrl: process.env.SERA_APPROVE_URL ?? "https://fx.sera.cx/ai/approve",
   payUrl: process.env.SERA_PAY_URL ?? "https://pay.sera.cx",
   now: () => Date.now(),
   newId: () => randomUUID(),
@@ -154,6 +169,14 @@ const server = createHttpServer({
     server: oauth,
     verifyPrivy: privyOnly,
     connectOrigin: new URL(connectUrl).origin,
+    resolveAccount,
+  },
+  app: {
+    origins: (process.env.SERA_APP_ORIGINS ?? "https://fx.sera.cx")
+      .split(",")
+      .map((o) => o.trim().replace(/\/$/, ""))
+      .filter(Boolean),
+    verifyPrivy: privyOnly,
     resolveAccount,
   },
 });

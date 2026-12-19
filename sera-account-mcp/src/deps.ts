@@ -34,6 +34,21 @@ export interface PendingAction {
   createdAt: number;
 }
 
+export type PendingStatus = "pending" | "approved" | "declined";
+
+/** A pending action as the Sera app's Approve screen sees it. */
+export interface PendingRecord extends PendingAction {
+  status: PendingStatus;
+  decidedAt?: number;
+  result?: Record<string, unknown>;
+}
+
+/** A tier 1 payment with its current status, for the app's "Going out soon" list. */
+export interface PaymentRecord extends Payment {
+  status: PaymentStatus;
+  result?: string;
+}
+
 /** A tier 1 payment, from queueing to release. */
 export interface Payment {
   id: string;
@@ -72,6 +87,27 @@ export interface AccountStore {
   allowance(userId: string): Promise<Allowance | undefined>;
   contacts(userId: string): Promise<Contact[]>;
   savePending(a: PendingAction): Promise<void>;
+  /** The user's actions, newest first. Only status "pending" unless `all`. */
+  listPending(userId: string, opts?: { all?: boolean; limit?: number }): Promise<PendingRecord[]>;
+  /** One of the user's actions. Undefined if it does not exist or belongs to someone else. */
+  getPending(id: string, userId: string): Promise<PendingRecord | undefined>;
+  /**
+   * Close a pending action once. Approving a contact change also saves or
+   * removes the contact, in the same transaction.
+   * "missing" = not this user's; "closed" = already decided.
+   */
+  decidePending(
+    id: string,
+    userId: string,
+    approve: boolean,
+    result: Record<string, unknown> | undefined,
+    now: number,
+  ): Promise<PendingRecord | "missing" | "closed">;
+  /** The user's tier 1 payments, newest first. */
+  listPayments(
+    userId: string,
+    opts?: { status?: PaymentStatus; limit?: number },
+  ): Promise<PaymentRecord[]>;
   ledger: PaymentLedger;
   /**
    * Run `fn` with the user's allowance locked, so two concurrent payments
