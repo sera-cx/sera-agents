@@ -11,10 +11,10 @@
  *   MCP_MODE                         full (default) or directory
  *   SERA_API_URL                     default https://api.sera.cx/api/v1
  *   SERA_API_KEY, SERA_API_SECRET    for balances and history
- *   SERA_APPROVE_URL, SERA_PAY_URL   app links (defaults https://fx.sera.cx/approve, https://pay.sera.cx)
+ *   SERA_APPROVE_URL, SERA_PAY_URL   app links (defaults https://fx.sera.cx/ai/approve, https://pay.sera.cx)
  *   STRONG_CONFIRM_ABOVE_MYR         default 5000
  *   SERA_SIGNER_KEY                  enables the executor for tier 1 payments (base64 PKCS8 P-256)
- *   SERA_APP_ORIGINS                 comma-separated browser origins for /app/* (default https://ai.sera.cx,https://fx.sera.cx)
+ *   SERA_APP_ORIGINS                 comma-separated browser origins for /app/* (default https://fx.sera.cx)
  */
 import { generateKeyPairSync, randomUUID } from "node:crypto";
 import { PrivyClient } from "@privy-io/node";
@@ -154,7 +154,7 @@ const deps: Deps = {
     return BigInt(q.route_params.minOutputAmount) / 10n ** BigInt(Math.max(0, myrt.decimals - 2));
   },
   strongConfirmAbove: BigInt(Number(process.env.STRONG_CONFIRM_ABOVE_MYR ?? 5000) * 100),
-  approveUrl: process.env.SERA_APPROVE_URL ?? "https://fx.sera.cx/approve",
+  approveUrl: process.env.SERA_APPROVE_URL ?? "https://fx.sera.cx/ai/approve",
   payUrl: process.env.SERA_PAY_URL ?? "https://pay.sera.cx",
   now: () => Date.now(),
   newId: () => randomUUID(),
@@ -172,7 +172,7 @@ const server = createHttpServer({
     resolveAccount,
   },
   app: {
-    origins: (process.env.SERA_APP_ORIGINS ?? "https://ai.sera.cx,https://fx.sera.cx")
+    origins: (process.env.SERA_APP_ORIGINS ?? "https://fx.sera.cx")
       .split(",")
       .map((o) => o.trim().replace(/\/$/, ""))
       .filter(Boolean),

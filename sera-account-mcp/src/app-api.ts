@@ -1,7 +1,7 @@
 /**
  * The Sera app's own API on mcp.sera.cx, under /app/*.
  *
- * Used by the Sera app's screens (ai.sera.cx on the web, the mobile app later):
+ * Used by the Sera app's screens (fx.sera.cx/ai on the web, the mobile app later):
  * account registration, the Approve screen, and the "Going out soon" list of
  * queued payments. Only Privy access tokens for the Sera app are accepted here,
  * never a "Sign in with Sera" token, so a third-party MCP client cannot approve
@@ -25,7 +25,7 @@ const ID = "([A-Za-z0-9_-]{1,64})";
 const PAYMENT_STATUSES: PaymentStatus[] = ["queued", "sending", "released", "cancelled", "failed"];
 
 export interface AppApiConfig {
-  /** Browser origins allowed to call /app/* (e.g. https://ai.sera.cx). */
+  /** Browser origins allowed to call /app/* (e.g. https://fx.sera.cx). */
   origins: string[];
   /** Must accept Privy tokens only. */
   verifyPrivy(authorization: string | undefined): Promise<Principal>;
