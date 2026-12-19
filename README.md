@@ -67,6 +67,8 @@ sera-agents/
 │   └── sera-protocol/            Sera Protocol knowledge and safe-integration workflow.
 │
 ├── examples/                     Reference flows (programmatic, single-task agents).
+│   ├── fx402-paying-agent-py/    Claude agent paying a MYRT-priced API from USDT (x402 fx, Python).
+│   ├── fx402-seller/
 │   ├── invoice-payer/
 │   └── treasury-rebalancer/
 │
