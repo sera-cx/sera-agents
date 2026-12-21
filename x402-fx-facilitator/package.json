@@ -66,7 +66,7 @@
     "@types/better-sqlite3": "^7.6.13",
     "@x402/core": "^2.34.0",
     "tsx": "^4.0.0",
-    "typescript": "^5.4.0",
-    "vitest": "^4.1.9"
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
   }
 }
