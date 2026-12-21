@@ -22,9 +22,9 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "^0.3.16",
+    "@electric-sql/pglite": "^0.6.3",
     "@types/pg": "^8.23.1",
-    "typescript": "^5.4.0",
-    "vitest": "^4.1.9"
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
   }
 }
