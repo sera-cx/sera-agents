@@ -74,13 +74,26 @@ describe("tools", () => {
 
   it.each([
     ["schedule", { to: "Mum", amount: "300", token: "MYR", every: "month" }],
-    ["set_rate", { from: "USDC", to: "MYR", amount: "200", rate: "4.80" }],
+    ["set_rate", { from: "USDC", to: "MYR", amount: "200", rate: "4.80", per: "USDC" }],
   ])("%s refuses a currency code and names the token to use", async (name, args) => {
     const { base, store } = await start();
     const r = await callJson(await mcpClient(base), name, args);
     expect(r.isError).toBe(true);
     expect(r.body).toContain("Sera does not support MYR. For MYR, use one of: MYRT");
     expect(await store.listPending(USER)).toEqual([]);
+  });
+
+  it("set_rate keeps which coin the rate is for, and refuses any other coin", async () => {
+    const { base, store } = await start();
+    const c = await mcpClient(base);
+    const order = { from: "MYRT", to: "USDC", amount: "780", rate: "3.90" };
+    expect((await callJson(c, "set_rate", { ...order, per: "usdc" })).body.status).toBe(
+      "needs_approval",
+    );
+    expect((await store.listPending(USER))[0].details).toEqual({ ...order, per: "USDC" });
+    expect((await callJson(c, "set_rate", order)).isError).toBe(true);
+    const same = await callJson(c, "set_rate", { ...order, to: "MYRT", per: "MYRT" });
+    expect(same.isError).toBe(true);
   });
 
   it("reads balances for the signed-in user's wallet", async () => {
