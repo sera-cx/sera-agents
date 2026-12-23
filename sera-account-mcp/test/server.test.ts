@@ -72,6 +72,17 @@ describe("tools", () => {
     for (const t of tools) expect(t.annotations?.readOnlyHint).toBe(true);
   });
 
+  it.each([
+    ["schedule", { to: "Mum", amount: "300", token: "MYR", every: "month" }],
+    ["set_rate", { from: "USDC", to: "MYR", amount: "200", rate: "4.80" }],
+  ])("%s refuses a currency code and names the token to use", async (name, args) => {
+    const { base, store } = await start();
+    const r = await callJson(await mcpClient(base), name, args);
+    expect(r.isError).toBe(true);
+    expect(r.body).toContain("Sera does not support MYR. For MYR, use one of: MYRT");
+    expect(await store.listPending(USER)).toEqual([]);
+  });
+
   it("reads balances for the signed-in user's wallet", async () => {
     const { base } = await start();
     expect((await callJson(await mcpClient(base), "get_balances")).body.wallet).toBe(WALLET);

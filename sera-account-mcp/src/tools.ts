@@ -48,7 +48,14 @@ async function account(p: Principal, deps: Deps): Promise<Account> {
 
 async function token(sym: string, deps: Deps): Promise<SeraToken> {
   const t = (await deps.sera.tokens()).find((x) => x.symbol.toUpperCase() === sym.toUpperCase());
-  if (!t) throw new ToolError(`Sera does not support ${sym}`);
+  if (!t) {
+    const same = (await deps.sera.tokens())
+      .filter((x) => x.currency?.toUpperCase() === sym.toUpperCase())
+      .map((x) => x.symbol);
+    throw new ToolError(
+      `Sera does not support ${sym}${same.length ? `. For ${sym.toUpperCase()}, use one of: ${same.join(", ")}` : ""}`,
+    );
+  }
   return t;
 }
 
@@ -311,6 +318,7 @@ export const TOOLS: ToolDef[] = [
       start: z.string().optional(),
     },
     async run(p, a: Record<string, string>, deps) {
+      const t = await token(a.token, deps);
       const d = evaluate(
         { kind: "admin", change: "allowance" },
         {
@@ -318,7 +326,7 @@ export const TOOLS: ToolDef[] = [
           now: deps.now(),
         },
       );
-      return pending(p, "schedule", d.tier, a, d.reasons, deps);
+      return pending(p, "schedule", d.tier, { ...a, token: t.symbol }, d.reasons, deps);
     },
   },
   {
@@ -330,7 +338,15 @@ export const TOOLS: ToolDef[] = [
     readOnly: false,
     shape: { from: symbol, to: symbol, amount, rate: amount },
     async run(p, a: Record<string, string>, deps) {
-      return pending(p, "set_rate", 2, a, ["placing an order needs the user's signature"], deps);
+      const [from, to] = await Promise.all([token(a.from, deps), token(a.to, deps)]);
+      return pending(
+        p,
+        "set_rate",
+        2,
+        { ...a, from: from.symbol, to: to.symbol },
+        ["placing an order needs the user's signature"],
+        deps,
+      );
     },
   },
   {
