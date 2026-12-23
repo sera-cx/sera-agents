@@ -10,7 +10,8 @@
  *   SERA_CONNECT_URL                 the Sera app's consent page, default https://fx.sera.cx/connect
  *   MCP_MODE                         full (default) or directory
  *   SERA_API_URL                     default https://api.sera.cx/api/v1
- *   SERA_API_KEY, SERA_API_SECRET    for balances and history
+ *   SERA_API_KEY, SERA_API_SECRET    for history (balances fall back to on-chain reads)
+ *   SERA_RPC_URL                     JSON-RPC for on-chain balances (default publicnode for the network)
  *   SERA_APPROVE_URL, SERA_PAY_URL   app links (defaults https://fx.sera.cx/ai/approve, https://pay.sera.cx)
  *   STRONG_CONFIRM_ABOVE_MYR         default 5000
  *   SERA_SIGNER_KEY                  enables the executor for tier 1 payments (base64 PKCS8 P-256)
@@ -129,11 +130,17 @@ async function resolveAccount(userId: string, claimed?: string): Promise<Account
   return acct;
 }
 
+const seraApiUrl = process.env.SERA_API_URL ?? "https://api.sera.cx/api/v1";
 const sera = new SeraClient(
-  process.env.SERA_API_URL ?? "https://api.sera.cx/api/v1",
+  seraApiUrl,
   process.env.SERA_API_KEY && process.env.SERA_API_SECRET
     ? { key: process.env.SERA_API_KEY, secret: process.env.SERA_API_SECRET }
     : undefined,
+  // Balances without an API key are read on-chain, on the network SERA_API_URL serves.
+  process.env.SERA_RPC_URL ??
+    (seraApiUrl.includes("testnet")
+      ? "https://ethereum-sepolia-rpc.publicnode.com"
+      : "https://ethereum-rpc.publicnode.com"),
 );
 
 const deps: Deps = {
