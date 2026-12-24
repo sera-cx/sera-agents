@@ -272,7 +272,7 @@ function allowanceMisses(
   if (!a.tokens.some((t) => eqAddr(t, req.token))) out.push("token not in the allowance");
 
   const saved = a.recipients.find((r) => eqAddr(r.address, req.recipient));
-  if (!saved) out.push("recipient is not saved");
+  if (!saved) out.push("this person is not on your automatic payments list");
   else if (ctx.now < saved.addedAt + (a.recipientCoolOffMs ?? DEFAULT_COOL_OFF_MS)) {
     out.push("recipient was saved less than 24 hours ago");
   }

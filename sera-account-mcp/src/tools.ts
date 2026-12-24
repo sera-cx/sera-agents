@@ -48,7 +48,14 @@ async function account(p: Principal, deps: Deps): Promise<Account> {
 
 async function token(sym: string, deps: Deps): Promise<SeraToken> {
   const t = (await deps.sera.tokens()).find((x) => x.symbol.toUpperCase() === sym.toUpperCase());
-  if (!t) throw new ToolError(`Sera does not support ${sym}`);
+  if (!t) {
+    const same = (await deps.sera.tokens())
+      .filter((x) => x.currency?.toUpperCase() === sym.toUpperCase())
+      .map((x) => x.symbol);
+    throw new ToolError(
+      `Sera does not support ${sym}${same.length ? `. For ${sym.toUpperCase()}, use one of: ${same.join(", ")}` : ""}`,
+    );
+  }
   return t;
 }
 
@@ -311,6 +318,7 @@ export const TOOLS: ToolDef[] = [
       start: z.string().optional(),
     },
     async run(p, a: Record<string, string>, deps) {
+      const t = await token(a.token, deps);
       const d = evaluate(
         { kind: "admin", change: "allowance" },
         {
@@ -318,7 +326,7 @@ export const TOOLS: ToolDef[] = [
           now: deps.now(),
         },
       );
-      return pending(p, "schedule", d.tier, a, d.reasons, deps);
+      return pending(p, "schedule", d.tier, { ...a, token: t.symbol }, d.reasons, deps);
     },
   },
   {
@@ -328,9 +336,32 @@ export const TOOLS: ToolDef[] = [
       "Ask Sera to convert when a rate is reached. Needs approval in the Sera app, because Sera places a signed order.",
     directory: false,
     readOnly: false,
-    shape: { from: symbol, to: symbol, amount, rate: amount },
+    shape: {
+      from: symbol.describe("The coin being changed"),
+      to: symbol.describe("The coin wanted"),
+      amount: amount.describe("How much of `from` to change"),
+      rate: amount.describe("The target rate as the user said it, such as 4.80"),
+      per: symbol.describe(
+        "Which of the two coins the rate is for one of. For 4.80 ringgit to the dollar, the dollar coin.",
+      ),
+    },
     async run(p, a: Record<string, string>, deps) {
-      return pending(p, "set_rate", 2, a, ["placing an order needs the user's signature"], deps);
+      const [from, to, per] = await Promise.all([
+        token(a.from, deps),
+        token(a.to, deps),
+        token(a.per, deps),
+      ]);
+      if (from.symbol === to.symbol) throw new ToolError("from and to must be different coins");
+      if (per.symbol !== from.symbol && per.symbol !== to.symbol)
+        throw new ToolError(`per must be ${from.symbol} or ${to.symbol}`);
+      return pending(
+        p,
+        "set_rate",
+        2,
+        { ...a, from: from.symbol, to: to.symbol, per: per.symbol },
+        ["placing an order needs the user's signature"],
+        deps,
+      );
     },
   },
   {

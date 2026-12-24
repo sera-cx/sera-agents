@@ -157,7 +157,8 @@ services:
       MCP_SIGNING_KEY: ${MCP_SIGNING_KEY:-}
       DATABASE_URL: postgres://sera:${ACCOUNT_DB_PASSWORD:-}@account-db:5432/sera
       SERA_CONNECT_URL: ${SERA_CONNECT_URL:-https://fx.sera.cx/connect}
-      SERA_APPROVE_URL: ${SERA_APPROVE_URL:-https://fx.sera.cx/approve}
+      SERA_APPROVE_URL: ${SERA_APPROVE_URL:-https://fx.sera.cx/ai/approve}
+      SERA_APP_ORIGINS: ${SERA_APP_ORIGINS:-https://fx.sera.cx}
       SERA_API_URL: ${SERA_API_URL:-https://api.sera.cx/api/v1}
       SERA_API_KEY: ${SERA_API_KEY:-}
       SERA_API_SECRET: ${SERA_API_SECRET:-}
