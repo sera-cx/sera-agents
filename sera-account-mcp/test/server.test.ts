@@ -147,7 +147,7 @@ describe("tools", () => {
       approve_url: "https://fx.test/approve/id1",
     });
     const stranger = await callJson(c, "send", { to: NEW_FRIEND, amount: "1", token: "USDC" });
-    expect(stranger.body.reasons).toContain("recipient is not saved");
+    expect(stranger.body.reasons).toContain("this person is not on your automatic payments list");
     expect((await sql.query(`SELECT * FROM pending_actions`)).rows).toHaveLength(2);
     expect(await store.ledger.due(NOW + DAY_MS)).toHaveLength(0);
   });
