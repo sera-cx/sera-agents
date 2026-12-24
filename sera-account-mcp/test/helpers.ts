@@ -26,6 +26,7 @@ export const MYRT: SeraToken = {
   symbol: "MYRT",
   address: "0x00000000000000000000000000000000000000c2",
   decimals: 6,
+  currency: "MYR",
 };
 export const NOW = Date.UTC(2027, 0, 15, 4);
 export const ISSUER = "http://mcp.test";

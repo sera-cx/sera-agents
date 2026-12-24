@@ -120,6 +120,8 @@ export interface SeraToken {
   symbol: string;
   address: string;
   decimals: number;
+  /** ISO code of the currency the token tracks, e.g. MYR for MYRT. */
+  currency?: string;
 }
 
 export interface SeraReads {
