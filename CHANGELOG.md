@@ -4,6 +4,9 @@ All notable changes to `sera-agents` are documented in this file.
 
 ## [Unreleased]
 
+### Changed — reference rates from the Sera FX oracle
+- `agents-gateway`: `/rates` and the `rates` MCP tool read the Sera FX oracle (`ORACLE_API_URL`, staging by default), falling back to Sera's `/fx/rate`. Items gain `reference_only`, `source` and `peg`. `/quote` and `/settle` are unchanged.
+
 ### Added — FX402 launch
 - npm package `sera-x402-fx` v0.4.0 (was the private `x402-fx-facilitator` workspace): library exports, `sera-x402-fx-facilitator` CLI, publish workflow on tag `sera-x402-fx-v*` (needs `NPM_TOKEN`).
 - `payWithFx(url, init, { wallet, inputToken, approve })`: one-call payer for assistants (402 → quote → approve → sign → retry). Uses the official Sera API per network, not the seller's.

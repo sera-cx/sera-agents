@@ -1,4 +1,5 @@
 import { GatewayError } from "./errors.js";
+import type { Oracle } from "./oracle.js";
 import type { QuoteCache } from "./quote-cache.js";
 import type { SeraMcpClient } from "./sera-mcp-client.js";
 
@@ -16,6 +17,12 @@ export interface RatesItem {
   bid: string;
   ask: string;
   timestamp: string;
+  /** Always true: an indication for display, never an executable price. */
+  reference_only: true;
+  /** Oracle host, or "sera" when the rate is Sera's own /fx/rate. */
+  source: string;
+  /** Peg check per stablecoin in the pair. The rate assumes each is worth its fiat. */
+  peg?: Record<string, { status: "passed" | "unverified"; deviation_pct?: string }>;
 }
 
 export interface CorridorsItem {
@@ -105,7 +112,73 @@ export function mulDecimal(a: string, b: string): string {
   return (negative ? "-" : "") + s;
 }
 
-export function makeHandlers(mcp: SeraMcpClient, cache: QuoteCache) {
+export function makeHandlers(mcp: SeraMcpClient, cache: QuoteCache, oracle?: Oracle) {
+  async function seraRate(base: string, quote: string): Promise<RatesItem> {
+    const r = await mcp.callTool<SeraFxRate>("sera.get_fx_rate", { base, quote });
+    return {
+      pair: `${base}/${quote}`,
+      mid_rate: asString(r.rate),
+      bid: asString(r.bid ?? r.rate),
+      ask: asString(r.ask ?? r.rate),
+      timestamp: r.timestamp ?? new Date().toISOString(),
+      reference_only: true,
+      source: "sera",
+    };
+  }
+
+  async function listTokens(): Promise<SeraCurrency[]> {
+    // sera-mcp `list_currencies` returns
+    //   { count, policy_allowed_symbols, tokens: [{ symbol, fiat_currency, … }] }
+    // — the list is under `tokens`. Read that; fall back to `currencies` / a bare
+    // array defensively so a future shape change doesn't silently empty this out.
+    const list = await mcp.callTool<Record<string, unknown> | SeraCurrency[]>(
+      "sera.list_currencies",
+      {},
+    );
+    return Array.isArray(list)
+      ? list
+      : ((list?.tokens ?? list?.currencies ?? []) as SeraCurrency[]);
+  }
+
+  /** Token symbol → fiat. Empty if Sera can't list tokens; the oracle has its own list. */
+  async function tokenFiats(): Promise<Map<string, string>> {
+    const tokens = await listTokens().catch(() => []);
+    const out = new Map<string, string>();
+    for (const t of tokens) {
+      const fiat = t?.fiat_currency ?? t?.fiat;
+      if (t?.symbol && fiat) out.set(t.symbol.toUpperCase(), fiat);
+    }
+    return out;
+  }
+
+  /** Oracle first; Sera's own rate when the oracle has none for this pair. */
+  async function oracleRate(from: Oracle, base: string, quote: string): Promise<RatesItem> {
+    const pair = `${base}/${quote}`;
+    const r = await from.rate(base, quote, tokenFiats);
+    if (r.kind === "rate") {
+      // The oracle's settlement rate is a remittance payout, not an order book,
+      // so there is no bid/ask to report: both equal the mid.
+      return {
+        pair,
+        mid_rate: r.mid,
+        bid: r.mid,
+        ask: r.mid,
+        timestamp: r.timestamp,
+        reference_only: true,
+        source: from.source,
+        ...(r.peg ? { peg: r.peg } : {}),
+      };
+    }
+    if (r.kind === "unknown") throw new GatewayError(400, `${pair}: ${r.message}`);
+    if (r.kind === "off_peg") throw new GatewayError(503, `${pair}: ${r.message}`);
+    try {
+      return await seraRate(base, quote);
+    } catch (e) {
+      if (e instanceof GatewayError && e.status === 429) throw e;
+      throw new GatewayError(503, `${pair}: ${r.message}`, 60);
+    }
+  }
+
   async function rates(pairs: string[]): Promise<RatesItem[]> {
     // Normalize, drop blanks, and dedupe before we fan out to the upstream.
     const unique = [...new Set(pairs.map((p) => p.trim()).filter(Boolean))];
@@ -116,32 +189,14 @@ export function makeHandlers(mcp: SeraMcpClient, cache: QuoteCache) {
     const out = await Promise.all(
       unique.map(async (p) => {
         const { base, quote } = parsePair(p);
-        const r = await mcp.callTool<SeraFxRate>("sera.get_fx_rate", { base, quote });
-        const mid = asString(r.rate);
-        return {
-          pair: `${base}/${quote}`,
-          mid_rate: mid,
-          bid: asString(r.bid ?? r.rate),
-          ask: asString(r.ask ?? r.rate),
-          timestamp: r.timestamp ?? new Date().toISOString(),
-        };
+        return oracle ? oracleRate(oracle, base, quote) : seraRate(base, quote);
       }),
     );
     return out;
   }
 
   async function corridors(): Promise<CorridorsItem[]> {
-    // sera-mcp `list_currencies` returns
-    //   { count, policy_allowed_symbols, tokens: [{ symbol, fiat_currency, … }] }
-    // — the list is under `tokens`. Read that; fall back to `currencies` / a bare
-    // array defensively so a future shape change doesn't silently empty this out.
-    const list = await mcp.callTool<Record<string, unknown> | SeraCurrency[]>(
-      "sera.list_currencies",
-      {},
-    );
-    const items = (
-      Array.isArray(list) ? list : ((list?.tokens ?? list?.currencies ?? []) as SeraCurrency[])
-    ) as SeraCurrency[];
+    const items = await listTokens();
     const symbols = [...new Set(items.map((c) => c?.symbol).filter(Boolean))];
     const out: CorridorsItem[] = [];
     for (const from of symbols) {

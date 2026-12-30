@@ -1,3 +1,19 @@
+/**
+ * Sera FX oracle for the reference rates on `/rates`. This is the staging host;
+ * set ORACLE_API_URL to move to production without a code change.
+ */
+const DEFAULT_ORACLE_API_URL = "https://api-staging-oracle.sera.cx";
+
+/** Unset or empty = default; "off" = no oracle, use Sera's own /fx/rate. */
+function oracleUrl(raw: string | undefined): string | undefined {
+  const value = raw?.trim() || DEFAULT_ORACLE_API_URL;
+  if (value.toLowerCase() === "off") return undefined;
+  if (!URL.canParse(value) || !/^https?:$/.test(new URL(value).protocol)) {
+    throw new Error('ORACLE_API_URL must be an http(s) URL, or "off"');
+  }
+  return value;
+}
+
 export interface GatewayEnv {
   port: number;
   host: string;
@@ -5,6 +21,7 @@ export interface GatewayEnv {
   apiKey?: string;
   apiSecret?: string;
   mcpPath: string;
+  oracleUrl?: string;
 }
 
 export function loadEnv(): GatewayEnv {
@@ -25,5 +42,6 @@ export function loadEnv(): GatewayEnv {
     apiKey: process.env.SERA_API_KEY || undefined,
     apiSecret: process.env.SERA_API_SECRET || undefined,
     mcpPath,
+    oracleUrl: oracleUrl(process.env.ORACLE_API_URL),
   };
 }

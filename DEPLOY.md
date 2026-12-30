@@ -228,7 +228,10 @@ Caddyfile. The gateway still throttles honestly without it.
 - Check firewall / cloud security group allows inbound `80` and `443`
 - Watch `docker compose logs caddy` — Let's Encrypt logs the exact ACME failure
 
-### `/health` returns 200 but `/rates` returns 502
+### `/rates` returns 503
+- The Sera FX oracle and Sera's own `/fx/rate` both have no rate for that pair. Check `docker compose logs gateway | grep oracle`, and that the VM can reach the `ORACLE_API_URL` host (default `api-staging-oracle.sera.cx`).
+
+### `/health` returns 200 but `/quote` returns 502
 - The gateway is up but sera-mcp subprocess is unhappy. Check `docker compose logs gateway | grep sera-mcp`.
 - Most likely: `SERA_NETWORK` is misspelled, or the VM can't reach `api.sera.cx`.
 

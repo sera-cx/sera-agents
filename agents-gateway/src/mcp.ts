@@ -160,7 +160,7 @@ export function buildMcpServer(handlers: Handlers): McpServer {
     {
       title: "Reference FX rates",
       description:
-        "Fetch live reference rates. Pass `pairs` as a comma-separated list, e.g. USDC/BRLA,XSGD/IDRX.",
+        "Fetch reference mid-market rates for display. Not executable: a trade settles at Sera's own price. Stablecoins are priced as their fiat; `peg` says whether that was verified. Pass `pairs` as a comma-separated list, e.g. USDC/EURC,XSGD/MYRT.",
       inputSchema: PairsSchema,
       annotations: readOnly("Reference FX rates"),
     },
