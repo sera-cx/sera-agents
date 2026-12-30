@@ -14,27 +14,28 @@ agents.sera.cx/mcp stays the keyless, public tier for developers. This tier need
   10-minute cancel window. Anything else becomes a pending action that the user approves in the
   Sera app with a passkey.
 - **Directory mode.** With `MCP_MODE=directory` only `get_balances`, `get_quote`, `track`, `pay_link`
-  and `request_payment` are registered. These are the read and handoff tools that the Claude and
+  `request_payment` and `check_payment_requests` are registered. These are the read and handoff tools that the Claude and
   ChatGPT directories allow. Payments then happen in the Sera app through the link.
 
 ## Tools
 
-| Tool              | Tier             | In directory mode |
-| ----------------- | ---------------- | ----------------- |
-| `get_balances`    | 0                | Yes               |
-| `get_quote`       | 0                | Yes               |
-| `track`           | 0                | Yes               |
-| `pay_link`        | 0 (link)         | Yes               |
-| `request_payment` | 0 (link)         | Yes               |
-| `send`            | 1, 2 or 3        | No                |
-| `cancel_payment`  | -                | No                |
-| `manage_contacts` | 0 list, 3 change | No                |
-| `schedule`        | 3                | No                |
-| `set_rate`        | 2                | No                |
-| `cancel_rate`     | 2                | No                |
-| `withdraw_vault`  | 2                | No                |
-| `book`            | not yet          | No                |
-| `cash_out`        | not yet          | No                |
+| Tool                     | Tier             | In directory mode |
+| ------------------------ | ---------------- | ----------------- |
+| `get_balances`           | 0                | Yes               |
+| `get_quote`              | 0                | Yes               |
+| `track`                  | 0                | Yes               |
+| `pay_link`               | 0 (link)         | Yes               |
+| `request_payment`        | 0 (link)         | Yes               |
+| `check_payment_requests` | 0                | Yes               |
+| `send`                   | 1, 2 or 3        | No                |
+| `cancel_payment`         | -                | No                |
+| `manage_contacts`        | 0 list, 3 change | No                |
+| `schedule`               | 3                | No                |
+| `set_rate`               | 2                | No                |
+| `cancel_rate`            | 2                | No                |
+| `withdraw_vault`         | 2                | No                |
+| `book`                   | not yet          | No                |
+| `cash_out`               | not yet          | No                |
 
 ## Sign in with Sera
 
@@ -66,6 +67,13 @@ but cannot have an allowance, because Sera's signer cannot sign for their wallet
 
 Sanctions, KYT and KYA screening are not repeated here. Sera runs them on every transaction.
 
+## "Pay me" links
+
+`request_payment` asks MonetaPay (monetapay.to) for an invoice link. MonetaPay opens a small account
+for the user behind the scenes and the money goes straight to their Sera wallet. MonetaPay watches the
+blockchain and records the payment, and `check_payment_requests` reads that back. Links are for Sepolia
+when `SERA_API_URL` is a testnet address, otherwise for Ethereum.
+
 ## Run locally
 
 ```bash
@@ -86,6 +94,9 @@ On the agents.sera.cx host:
      `openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 | awk 'NF {printf "%s\\n", $0}'`.
    - Optional: `SERA_API_KEY`/`SERA_API_SECRET`.
    - Optional: `SERA_SIGNER_KEY`, which turns on tier 1 payments.
+   - Optional: `MONETAPAY_KEY`, which turns on "pay me" links. Make one with `openssl rand -hex 32`
+     and set the same value as `SERA_PARTNER_KEY` on monetapay.to. Until both are set,
+     `request_payment` says links are not switched on.
 3. Run `git pull && docker compose --profile account up -d --build account-mcp account-db && docker compose up -d caddy`.
 
 The service and its Postgres only start with `--profile account`, so the existing

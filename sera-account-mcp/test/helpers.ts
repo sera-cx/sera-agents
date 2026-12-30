@@ -33,6 +33,7 @@ export const ISSUER = "http://mcp.test";
 export const RESOURCE = `${ISSUER}/mcp`;
 export const CONNECT = "https://fx.test/connect";
 export const MCP_TOOLS_DIRECTORY = [
+  "check_payment_requests",
   "get_balances",
   "get_quote",
   "pay_link",

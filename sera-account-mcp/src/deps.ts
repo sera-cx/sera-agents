@@ -141,6 +141,33 @@ export interface SeraReads {
   orders(owner: string, tradeId?: string): Promise<unknown>;
 }
 
+/** A link someone else can pay the user with, and whether they have. */
+export interface PaymentRequest {
+  id: string;
+  url: string;
+  /** pending, paid, expired, cancelled, refunded or partially_refunded */
+  status: string;
+  amount: string;
+  token: string;
+  note?: string;
+  /** Set on the test network, where the coins are worth nothing. */
+  test_money?: true;
+  created_at: string;
+  expires_at?: string;
+  paid_at?: string;
+}
+
+export interface PaymentRequests {
+  create(
+    account: Account,
+    r: { amount: string; token: string; note?: string; name?: string },
+  ): Promise<PaymentRequest>;
+  /** Undefined if it does not exist or belongs to someone else. */
+  get(userId: string, id: string): Promise<PaymentRequest | undefined>;
+  /** The user's requests, newest first. */
+  list(userId: string): Promise<PaymentRequest[]>;
+}
+
 export interface Deps {
   store: AccountStore;
   sera: SeraReads;
@@ -150,7 +177,9 @@ export interface Deps {
   strongConfirmAbove: bigint;
   /** Base URL of the Sera app's approval screen, e.g. https://app.sera.cx/approve */
   approveUrl: string;
-  /** Base URL for pay links, e.g. https://pay.sera.cx */
+  /** Makes "pay me" links. Absent until MONETAPAY_KEY is set. */
+  requests?: PaymentRequests;
+  /** Base URL for pay_link, e.g. https://pay.sera.cx */
   payUrl: string;
   now(): number;
   newId(): string;

@@ -69,7 +69,11 @@ describe("tools", () => {
     const { base } = await start("directory");
     const { tools } = await (await mcpClient(base)).listTools();
     expect(tools.map((t) => t.name).sort()).toEqual(MCP_TOOLS_DIRECTORY);
-    for (const t of tools) expect(t.annotations?.readOnlyHint).toBe(true);
+    for (const t of tools) {
+      expect(t.annotations?.destructiveHint).toBe(false);
+      // request_payment saves a link, so it must not claim to only read
+      expect(t.annotations?.readOnlyHint).toBe(t.name !== "request_payment");
+    }
   });
 
   it.each([

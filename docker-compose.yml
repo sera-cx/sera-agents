@@ -128,7 +128,8 @@ services:
   # secrets are set. Start with: docker compose --profile account up -d
   # Needs in .env: PRIVY_APP_ID, PRIVY_APP_SECRET, MCP_SIGNING_KEY (ES256 PKCS8
   # PEM, \n-escaped), ACCOUNT_DB_PASSWORD. Optional: SERA_API_KEY/SECRET,
-  # SERA_SIGNER_KEY (turns on tier 1 payments), MCP_MODE=directory.
+  # SERA_SIGNER_KEY (turns on tier 1 payments), MONETAPAY_KEY (turns on "pay me"
+  # links; same value as SERA_PARTNER_KEY on MonetaPay), MCP_MODE=directory.
   account-mcp:
     profiles: ["account"]
     build:
@@ -163,6 +164,8 @@ services:
       SERA_API_KEY: ${SERA_API_KEY:-}
       SERA_API_SECRET: ${SERA_API_SECRET:-}
       SERA_SIGNER_KEY: ${SERA_SIGNER_KEY:-}
+      MONETAPAY_KEY: ${MONETAPAY_KEY:-}
+      MONETAPAY_URL: ${MONETAPAY_URL:-https://monetapay.to}
     depends_on:
       account-db:
         condition: service_healthy
