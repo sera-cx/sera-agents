@@ -56,6 +56,17 @@ Override the MCP path with `SERA_MCP_DIST` env when running templates/examples t
 - Run `npm run check` from the repo root to confirm formatting, lint, typecheck, and audit pass before opening the PR.
 - Run `npm run format` to apply the repository formatting rules; CI uses `npm run biome:check` and does not rewrite files.
 
+## Design and UI work
+
+The repo ships [Impeccable](https://github.com/pbakaus/impeccable) (Apache-2.0) for Claude Code in `.claude/skills/impeccable`, with its design-check hook in `.claude/settings.json`. Product context is in [`PRODUCT.md`](PRODUCT.md); the visual system, taken from the brand kit at https://sera.cx/brand, is in [`DESIGN.md`](DESIGN.md), with logo files in `brand/`.
+
+- Review a screen: `/impeccable critique sera-ai-web chat screen`
+- Technical check: `/impeccable audit apps/payroll`
+- Final pass before a PR: `/impeccable polish <target>`
+- Without an agent: `npx impeccable detect apps/`
+
+To update the pinned copy: `npx impeccable update` (or copy `.claude/` from a newer upstream tag).
+
 ## Adding a host integration
 
 1. Create `integrations/<host-name>/`

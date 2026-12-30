@@ -10,6 +10,7 @@
       "!**/coverage",
       "!docs",
       "!.codex",
+      "!.claude",
       "!.codegraph",
       "!.serena",
       "!assets/**/*.css",
