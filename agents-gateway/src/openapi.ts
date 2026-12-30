@@ -125,7 +125,7 @@ export const OPENAPI_DOC: {
     "/rates": {
       get: {
         operationId: "rates",
-        summary: "Fetch live FX reference rates",
+        summary: "Fetch FX reference rates (display only, not executable)",
         parameters: [
           {
             in: "query",
@@ -149,7 +149,28 @@ export const OPENAPI_DOC: {
                       mid_rate: { type: "string" },
                       bid: { type: "string" },
                       ask: { type: "string" },
-                      timestamp: { type: "string", format: "date-time" },
+                      timestamp: {
+                        type: "string",
+                        format: "date-time",
+                        description: "When the oldest price behind the rate was observed",
+                      },
+                      reference_only: { type: "boolean", const: true },
+                      source: {
+                        type: "string",
+                        description: 'Oracle host, or "sera" for Sera\'s own reference rate',
+                      },
+                      peg: {
+                        type: "object",
+                        description:
+                          "Per stablecoin in the pair. The rate assumes each is worth its fiat; unverified means that could not be checked.",
+                        additionalProperties: {
+                          type: "object",
+                          properties: {
+                            status: { type: "string", enum: ["passed", "unverified"] },
+                            deviation_pct: { type: "string" },
+                          },
+                        },
+                      },
                     },
                   },
                 },

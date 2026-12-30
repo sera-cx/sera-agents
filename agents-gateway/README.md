@@ -6,7 +6,7 @@ Public HTTP + MCP gateway for [`agents.sera.cx`](https://agents.sera.cx). Wraps 
 |---|---|---|
 | `/openapi.json` | GET | OpenAPI 3.1 description of the gateway |
 | `/health` | GET | Liveness probe |
-| `/rates` | GET | Live FX reference rates (multi-pair) |
+| `/rates` | GET | FX reference rates (multi-pair, display only) |
 | `/corridors` | GET | Supported FX corridors |
 | `/quote` | POST | Live quote between two stablecoins |
 | `/settle` | POST | Build an unsigned EIP-712 settlement intent |
@@ -24,7 +24,7 @@ The `/mcp` endpoint advertises **17** tools so any MCP-aware agent can use Sera 
 | `fx_quote` | Live quote between two assets |
 | `fx_settle` | Build an unsigned EIP-712 settlement intent |
 | `corridors` | Supported FX corridors |
-| `rates` | Live FX reference rates |
+| `rates` | FX reference rates (display only) |
 
 **Analytics / planning (13)** — proxied to sera-mcp (see [`src/proxy-tools.ts`](./src/proxy-tools.ts)); also available as `POST /<name>`:
 
@@ -40,13 +40,21 @@ Account-scoped tools (balances, orders, withdraw, execution) are **not** exposed
 
 | Gateway route | sera-mcp tool |
 |---|---|
-| `GET /rates` | `sera.get_fx_rate` (fanned out per pair) |
+| `GET /rates` | Sera FX oracle (`ORACLE_API_URL`); `sera.get_fx_rate` if it has no rate |
 | `GET /corridors` | `sera.list_currencies` (cross-product) |
 | `POST /quote` | `sera.get_fx_rate` + local quote reservation |
 | `POST /settle` | `sera.prepare_swap` |
 | `POST /<proxy>` | matching `sera.*` tool from `PROXY_TOOLS` |
 
 Quote reservations are kept in an in-memory map for 5 minutes — long enough for an agent to call `/quote` then `/settle`. No persistence; restarts invalidate outstanding `quote_id`s.
+
+### Reference rates
+
+`/rates` and the `rates` tool return mid-market rates from the Sera FX oracle, marked `reference_only: true` with the oracle host in `source`. They are not executable, and `/quote` and `/settle` do not use them.
+
+- Pairs are computed from the oracle's USD sheet, cached for 60 seconds. If a refresh fails, the last sheet is served for up to 10 minutes; `timestamp` is always when the price was observed.
+- A stablecoin is priced as its fiat. `peg` reports the oracle's check per token: `passed`, or `unverified` when it has too few price sources (true of many local stablecoins, including XSGD and MYRT). A token the oracle finds off its peg gets a `503`.
+- `bid` and `ask` equal `mid_rate`. They stay for compatibility.
 
 ## Configuration
 
@@ -59,6 +67,7 @@ See [.env.example](./.env.example). All env vars optional except `PORT` / `SERA_
 | `SERA_NETWORK` | `mainnet` | `mainnet` or `sepolia` |
 | `SERA_API_KEY` | _(unset)_ | Optional. Required only if you want Sera's account-level rate-limit/quota. All **17** keyless tools work without it. |
 | `SERA_API_SECRET` | _(unset)_ | Optional, paired with `SERA_API_KEY`. |
+| `ORACLE_API_URL` | `https://api-staging-oracle.sera.cx` | Sera FX oracle behind `/rates`. **Staging** until the production oracle is live. `off` uses Sera's `/fx/rate` only. |
 | `SERA_MCP_PATH` | **required** (local) | Path to a built `sera-mcp/dist/index.js`. Baked at `/opt/sera-mcp/dist/index.js` in the Docker image. |
 
 ## Run locally

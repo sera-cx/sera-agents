@@ -70,6 +70,8 @@ services:
       SERA_NETWORK: ${SERA_NETWORK:-mainnet}
       SERA_API_KEY: ${SERA_API_KEY:-}
       SERA_API_SECRET: ${SERA_API_SECRET:-}
+      # Reference rates on /rates. Empty = the default in agents-gateway/src/env.ts.
+      ORACLE_API_URL: ${ORACLE_API_URL:-}
     healthcheck:
       test: ["CMD", "wget", "-q", "-O-", "http://127.0.0.1:8787/health"]
       interval: 30s

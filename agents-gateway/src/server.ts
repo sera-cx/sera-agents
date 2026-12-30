@@ -7,6 +7,7 @@ import { loadEnv } from "./env.js";
 import { makeSeraMcpClient } from "./sera-mcp-client.js";
 import { makeQuoteCache } from "./quote-cache.js";
 import { makeHandlers } from "./handlers.js";
+import { makeOracle } from "./oracle.js";
 import { OPENAPI_DOC } from "./openapi.js";
 import { handleMcpRequest } from "./mcp.js";
 import { PROXY_TOOLS } from "./proxy-tools.js";
@@ -37,7 +38,7 @@ const mcp = makeSeraMcpClient({
   apiSecret: env.apiSecret,
 });
 const cache = makeQuoteCache();
-const handlers = makeHandlers(mcp, cache);
+const handlers = makeHandlers(mcp, cache, env.oracleUrl ? makeOracle(env.oracleUrl) : undefined);
 
 const app = new Hono();
 
