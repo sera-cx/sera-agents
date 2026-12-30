@@ -25,7 +25,9 @@ agents.sera.cx {
 	# and the static landing is same-origin, so these are cheap wins: HSTS pins
 	# TLS after the first visit, nosniff/frame-deny harden the landing page, and
 	# the Server banner is dropped.
-	header {
+	# /store has its own headers (see the @store handle below).
+	@site not path /store /store/*
+	header @site {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
 		X-Content-Type-Options "nosniff"
 		X-Frame-Options "DENY"
@@ -90,6 +92,39 @@ agents.sera.cx {
 		}
 	}
 
+	# Starter apps store (apps/): /store/ lists the apps, /store/<app>/ serves
+	# each one, /store/catalog.json feeds the Sera app's Browser tab. Served by
+	# the `apps` container, which runs only with
+	# `docker compose --profile apps up -d --build apps`; until then /store
+	# answers 502. Nothing else on agents.sera.cx keeps a sign-in or browser
+	# storage, so the apps share the origin with nothing sensitive.
+	#
+	# The apps need a looser policy than the landing page, so /store gets its
+	# own headers instead of the site-wide ones: Next's static export ships
+	# inline bootstrap scripts ('unsafe-inline'), the apps call the Sera API, a
+	# public RPC, Privy and WalletConnect (connect-src https/wss), Privy's
+	# Google/Apple sign-in uses popups, and the Sera app may frame them.
+	@store path /store /store/*
+	handle @store {
+		header {
+			Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+			X-Content-Type-Options "nosniff"
+			Referrer-Policy "strict-origin-when-cross-origin"
+			Permissions-Policy "accelerometer=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()"
+			Cross-Origin-Opener-Policy "same-origin-allow-popups"
+			Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https: wss:; frame-src https://auth.privy.io https://verify.walletconnect.com https://verify.walletconnect.org; frame-ancestors 'self' https://*.sera.cx; object-src 'none'; base-uri 'self'; form-action 'self'"
+			-Server
+		}
+		rate_limit {
+			zone store {
+				key    {remote_host}
+				events 600
+				window 1m
+			}
+		}
+		reverse_proxy apps:80
+	}
+
 	# Everything else — static landing page + /docs/*.
 	handle {
 		reverse_proxy static:80
@@ -140,38 +175,5 @@ mcp.sera.cx {
 			header_up X-Forwarded-For {remote_host}
 			flush_interval -1
 		}
-	}
-}
-
-# store.sera.cx — the open-source starter apps (apps/), one path per app, plus
-# /catalog.json for the Sera app's Browser tab. Runs only with
-# `docker compose --profile apps up -d --build apps`; until then this site
-# answers 502. DNS for store.sera.cx must point at this host.
-store.sera.cx {
-	encode zstd gzip
-
-	header {
-		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
-		X-Content-Type-Options "nosniff"
-		Referrer-Policy "strict-origin-when-cross-origin"
-		Permissions-Policy "accelerometer=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()"
-		# Popups stay usable for Privy's Google/Apple sign-in.
-		Cross-Origin-Opener-Policy "same-origin-allow-popups"
-		# Next's static export ships inline bootstrap scripts, hence 'unsafe-inline'.
-		# connect-src is open to https/wss: the apps call the Sera API, a public
-		# RPC, Privy and WalletConnect. Framing is limited to Sera's own hosts.
-		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https: wss:; frame-src https://auth.privy.io https://verify.walletconnect.com https://verify.walletconnect.org; frame-ancestors 'self' https://*.sera.cx; object-src 'none'; base-uri 'self'; form-action 'self'"
-		-Server
-	}
-
-	handle {
-		rate_limit {
-			zone apps_static {
-				key    {remote_host}
-				events 600
-				window 1m
-			}
-		}
-		reverse_proxy apps:80
 	}
 }
