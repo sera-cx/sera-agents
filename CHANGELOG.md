@@ -4,6 +4,9 @@ All notable changes to `sera-agents` are documented in this file.
 
 ## [Unreleased]
 
+### Added — Python FX402 paying agent
+- `examples/fx402-paying-agent-py`: Claude agent that pays x402 APIs in another currency through Sera (`fx` scheme), with a FastAPI seller priced in MYRT and a `--direct` no-LLM mode. `sera_fx.py` is a Python port of `createFxPayment` (exact-output quote search, quote checks, per-call cap, gas-share limit, EIP-712 signing). 10 tests; live Sepolia run USDT→MYRT settled.
+
 ### Added — FX402 launch
 - npm package `sera-x402-fx` v0.4.0 (was the private `x402-fx-facilitator` workspace): library exports, `sera-x402-fx-facilitator` CLI, publish workflow on tag `sera-x402-fx-v*` (needs `NPM_TOKEN`).
 - `payWithFx(url, init, { wallet, inputToken, approve })`: one-call payer for assistants (402 → quote → approve → sign → retry). Uses the official Sera API per network, not the seller's.
