@@ -30,6 +30,8 @@ export class SeraClient implements SeraReads {
   constructor(
     private readonly baseUrl: string,
     private readonly creds?: { key: string; secret: string },
+    /** JSON-RPC URL for on-chain balance reads, used when no API key is set. */
+    private readonly rpcUrl?: string,
   ) {}
 
   private async call<T>(
@@ -74,11 +76,68 @@ export class SeraClient implements SeraReads {
     return this.call("GET", "/config");
   }
 
-  balances(owner: string) {
-    return this.call<unknown>("GET", "/balances", {
-      query: { owner_address: owner.toLowerCase() },
-      auth: true,
+  /**
+   * The wallet's balances. Sera's /balances needs an API key; without one they
+   * are read on-chain (balanceOf for every Sera token, plus ETH for gas).
+   */
+  balances(owner: string): Promise<unknown> {
+    if (this.creds || !this.rpcUrl)
+      return this.call<unknown>("GET", "/balances", {
+        query: { owner_address: owner.toLowerCase() },
+        auth: true,
+      });
+    return this.chainBalances(owner);
+  }
+
+  private async rpc(batch: Array<{ method: string; params: unknown[] }>) {
+    const res = await fetch(this.rpcUrl as string, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(batch.map((b, id) => ({ jsonrpc: "2.0", id, ...b }))),
+      redirect: "error",
+      signal: AbortSignal.timeout(20_000),
     });
+    if (!res.ok) throw new SeraHttpError(res.status, `balance read failed (RPC ${res.status})`);
+    const out = (await res.json()) as Array<{ id: number; result?: string }> | { error?: unknown };
+    if (!Array.isArray(out)) throw new SeraHttpError(502, "balance read failed (RPC error)");
+    const byId = new Map(out.map((r) => [r.id, r.result]));
+    return batch.map((_b, i) => byId.get(i));
+  }
+
+  private async chainBalances(owner: string) {
+    if (!/^0x[0-9a-fA-F]{40}$/.test(owner)) throw new SeraHttpError(400, "bad wallet address");
+    const tokens = await this.tokens();
+    const data = `0x70a08231${owner.slice(2).toLowerCase().padStart(64, "0")}`; // balanceOf(owner)
+    const results: Array<string | undefined> = [];
+    for (let i = 0; i < tokens.length; i += 50) {
+      const chunk = tokens.slice(i, i + 50);
+      results.push(
+        ...(await this.rpc(
+          chunk.map((t) => ({ method: "eth_call", params: [{ to: t.address, data }, "latest"] })),
+        )),
+      );
+    }
+    const [wei] = await this.rpc([{ method: "eth_getBalance", params: [owner, "latest"] }]);
+    const balances = tokens
+      .map((t, i) => {
+        const hex = results[i];
+        const raw = hex && hex !== "0x" ? BigInt(hex) : 0n;
+        return { token: t, raw };
+      })
+      .filter((b) => b.raw > 0n)
+      .map(({ token, raw }) => ({
+        symbol: token.symbol,
+        currency: (token as { currency?: string }).currency,
+        amount: formatUnits(raw, token.decimals),
+        decimals: token.decimals,
+        address: token.address,
+      }));
+    return {
+      source: "chain",
+      balances,
+      eth_for_fees: formatUnits(wei ? BigInt(wei) : 0n, 18),
+      unread: results.filter((r) => r === undefined).length,
+    };
   }
 
   async quote(req: {
@@ -116,4 +175,14 @@ export class SeraClient implements SeraReads {
       auth: true,
     });
   }
+}
+
+/** Raw integer units to a decimal string, trimming trailing zeros. */
+export function formatUnits(raw: bigint, decimals: number): string {
+  const neg = raw < 0n;
+  const v = neg ? -raw : raw;
+  const base = 10n ** BigInt(decimals);
+  const whole = v / base;
+  const frac = (v % base).toString().padStart(decimals, "0").replace(/0+$/, "");
+  return `${neg ? "-" : ""}${whole}${frac ? `.${frac}` : ""}`;
 }

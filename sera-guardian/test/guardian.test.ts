@@ -91,7 +91,7 @@ describe("evaluate", () => {
 
   it.each([
     ["no allowance", undefined, pay(), "no allowance"],
-    ["recipient not saved", allowance(), pay({ recipient: STRANGER }), "recipient is not saved"],
+    ["recipient not saved", allowance(), pay({ recipient: STRANGER }), "this person is not on your automatic payments list"],
     [
       "recipient in cool-off",
       allowance(),

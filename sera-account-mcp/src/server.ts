@@ -5,6 +5,7 @@
 import http, { type IncomingMessage, type ServerResponse } from "node:http";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
+import { type AppApiConfig, handleApp } from "./app-api.js";
 import {
   type AuthConfig,
   AuthError,
@@ -37,6 +38,8 @@ export interface ServerConfig {
     /** Looks up the user's Sera wallet (Privy embedded wallet) so tools can find it. */
     resolveAccount(userId: string): Promise<Account | undefined>;
   };
+  /** The Sera app's own API under /app/* (Privy tokens only). Omit to turn it off. */
+  app?: AppApiConfig;
 }
 
 function json(
@@ -156,6 +159,8 @@ export function createHttpServer(cfg: ServerConfig) {
           "Access-Control-Allow-Origin": "*",
         });
       }
+      if (cfg.app && (path === "/app" || path.startsWith("/app/")))
+        return await handleApp(cfg.app, cfg.deps, req, res, url);
       if (cfg.oauth && path !== "/mcp") return await handleOAuth(cfg.oauth, req, res, url);
       if (path !== "/mcp") return json(res, 404, { error: "not found" });
 
@@ -171,6 +176,11 @@ export function createHttpServer(cfg: ServerConfig) {
           { "WWW-Authenticate": wwwAuthenticate(cfg.auth, msg) },
         );
       }
+
+      // A Sera app user's first call may come from the assistant before the app
+      // registered them: look their wallet up once so tools can find it.
+      if (cfg.app && !principal.clientId && !(await cfg.deps.store.account(principal.userId)))
+        await cfg.app.resolveAccount(principal.userId).catch(() => undefined);
 
       const raw = await readRaw(req);
       if (typeof raw !== "string") return json(res, raw.status, { error: raw.error });

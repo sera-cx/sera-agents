@@ -7,9 +7,37 @@ import type {
   Contact,
   Payment,
   PaymentLedger,
+  PaymentRecord,
   PaymentStatus,
   PendingAction,
+  PendingRecord,
+  PendingStatus,
 } from "./deps.js";
+
+/** A decision the store refuses, such as approving a contact with no address. */
+export class InvalidDecision extends Error {}
+
+const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
+
+function jsonCol(v: unknown): Record<string, unknown> | undefined {
+  if (v == null) return undefined;
+  if (typeof v === "string") return JSON.parse(v) as Record<string, unknown>;
+  return v as Record<string, unknown>;
+}
+
+function pendingFromRow(r: Record<string, unknown>): PendingRecord {
+  return {
+    id: String(r.id),
+    userId: String(r.user_id),
+    kind: String(r.kind),
+    tier: n(r.tier),
+    details: jsonCol(r.details) ?? {},
+    createdAt: n(r.created_at),
+    status: String(r.status) as PendingStatus,
+    decidedAt: r.decided_at == null ? undefined : n(r.decided_at),
+    result: jsonCol(r.result),
+  };
+}
 
 const n = (v: unknown) => Number(v);
 const big = (v: unknown) => BigInt(String(v).split(".")[0]);
@@ -171,6 +199,101 @@ export class PgStore implements AccountStore {
     await this.sql.query(
       `INSERT INTO pending_actions (id, user_id, kind, tier, details, created_at) VALUES ($1,$2,$3,$4,$5,$6)`,
       [a.id, a.userId, a.kind, a.tier, JSON.stringify(a.details), a.createdAt],
+    );
+  }
+
+  async listPending(userId: string, opts: { all?: boolean; limit?: number } = {}) {
+    const limit = Math.min(Math.max(opts.limit ?? 50, 1), 200);
+    const { rows } = await this.sql.query(
+      `SELECT * FROM pending_actions WHERE user_id = $1 ${opts.all ? "" : "AND status = 'pending'"}
+       ORDER BY created_at DESC, id LIMIT $2`,
+      [userId, limit],
+    );
+    return rows.map(pendingFromRow);
+  }
+
+  async getPending(id: string, userId: string) {
+    const { rows } = await this.sql.query(
+      `SELECT * FROM pending_actions WHERE id = $1 AND user_id = $2`,
+      [id, userId],
+    );
+    return rows[0] ? pendingFromRow(rows[0]) : undefined;
+  }
+
+  decidePending(
+    id: string,
+    userId: string,
+    approve: boolean,
+    result: Record<string, unknown> | undefined,
+    now: number,
+  ): Promise<PendingRecord | "missing" | "closed"> {
+    return this.sql.transaction(async (tx) => {
+      const cur = await tx.query(
+        `SELECT * FROM pending_actions WHERE id = $1 AND user_id = $2 FOR UPDATE`,
+        [id, userId],
+      );
+      if (!cur.rows[0]) return "missing";
+      const before = pendingFromRow(cur.rows[0]);
+      if (before.status !== "pending") return "closed";
+
+      if (approve && before.kind === "contact_add") {
+        const label = String(before.details.label ?? "").trim();
+        const address = String(before.details.address ?? "");
+        if (!label || !ADDRESS.test(address))
+          throw new InvalidDecision("This contact needs both a name and a 0x address.");
+        await tx.query(
+          `INSERT INTO contacts (id, user_id, label, address, added_at) VALUES ($1,$2,$3,$4,$5)
+           ON CONFLICT (user_id, address) DO UPDATE SET label = EXCLUDED.label`,
+          [id, userId, label.slice(0, 40), address, now],
+        );
+      }
+      if (approve && before.kind === "contact_remove") {
+        const label = before.details.label == null ? null : String(before.details.label);
+        const address = before.details.address == null ? null : String(before.details.address);
+        const gone = await tx.query<{ address: string }>(
+          `DELETE FROM contacts WHERE user_id = $1
+           AND (($2::text IS NOT NULL AND lower(address) = lower($2)) OR ($3::text IS NOT NULL AND lower(label) = lower($3)))
+           RETURNING address`,
+          [userId, address, label],
+        );
+        // A removed contact must also stop being an allowance recipient, or Sera could still pay them.
+        for (const g of gone.rows) {
+          await tx.query(
+            `DELETE FROM allowance_recipients WHERE lower(address) = lower($1)
+             AND allowance_id IN (SELECT id FROM allowances WHERE user_id = $2)`,
+            [g.address, userId],
+          );
+        }
+      }
+
+      const { rows } = await tx.query(
+        `UPDATE pending_actions SET status = $3, decided_at = $4, result = $5
+         WHERE id = $1 AND user_id = $2 AND status = 'pending' RETURNING *`,
+        [
+          id,
+          userId,
+          approve ? "approved" : "declined",
+          now,
+          result ? JSON.stringify(result) : null,
+        ],
+      );
+      return rows[0] ? pendingFromRow(rows[0]) : "closed";
+    });
+  }
+
+  async listPayments(userId: string, opts: { status?: PaymentStatus; limit?: number } = {}) {
+    const limit = Math.min(Math.max(opts.limit ?? 50, 1), 200);
+    const { rows } = await this.sql.query(
+      `SELECT * FROM payments WHERE user_id = $1 AND ($2::text IS NULL OR status = $2)
+       ORDER BY created_at DESC, id LIMIT $3`,
+      [userId, opts.status ?? null, limit],
+    );
+    return rows.map(
+      (r): PaymentRecord => ({
+        ...paymentFromRow(r),
+        status: String(r.status) as PaymentStatus,
+        result: r.result == null ? undefined : String(r.result),
+      }),
     );
   }
 
