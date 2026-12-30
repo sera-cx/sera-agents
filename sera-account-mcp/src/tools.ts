@@ -1,5 +1,5 @@
 /**
- * The 13 tools the Sera assistant uses, for any MCP client.
+ * The tools the Sera assistant uses, for any MCP client.
  *
  * Tier 0 tools read. Every tool that could move money goes through the
  * Guardian: inside the user's allowance it is queued with a cancel window
@@ -15,7 +15,8 @@
 import { evaluate } from "sera-guardian";
 import { z } from "zod";
 import type { Principal } from "./auth.js";
-import type { Account, Deps, SeraToken } from "./deps.js";
+import type { Account, Deps, PaymentRequests, SeraToken } from "./deps.js";
+import { PaymentRequestError } from "./monetapay.js";
 
 export class ToolError extends Error {}
 
@@ -24,7 +25,10 @@ export interface ToolDef {
   title: string;
   description: string;
   directory: boolean;
+  /** Moves no money and changes nothing in the user's account, so read access is enough. */
   readOnly: boolean;
+  /** Saves something new, such as a link, so clients are not told it only reads. */
+  creates?: boolean;
   shape: Record<string, z.ZodType>;
   run(p: Principal, args: any, deps: Deps): Promise<unknown>;
 }
@@ -95,6 +99,24 @@ async function pending(
     approve_url: `${deps.approveUrl}/${encodeURIComponent(id)}`,
     message: "Open the link in the Sera app to approve. Nothing moves until you do.",
   };
+}
+
+function paymentRequests(deps: Deps): PaymentRequests {
+  if (!deps.requests) throw new ToolError("Payment links are not switched on yet.");
+  return deps.requests;
+}
+
+/** Problems the user can fix are passed on; anything else stays in the log. */
+async function friendly<T>(work: Promise<T>): Promise<T> {
+  try {
+    return await work;
+  } catch (e) {
+    if (e instanceof PaymentRequestError) throw new ToolError(e.message);
+    process.stderr.write(
+      `[sera-account-mcp] payment request failed: ${e instanceof Error ? e.message : e}\n`,
+    );
+    throw new ToolError("Payment links aren't working right now. Try again in a few minutes.");
+  }
 }
 
 const notYet = (what: string) => async () => ({
@@ -169,18 +191,45 @@ export const TOOLS: ToolDef[] = [
     name: "request_payment",
     title: "Request a payment",
     description:
-      "Make a link someone else can use to pay the signed-in user, in any stablecoin Sera supports.",
+      "Make a link someone else can use to pay the signed-in user. It opens a checkout page and the money goes straight to the user's wallet. Payers need stablecoins; cards and bank transfers are not accepted. Use check_payment_requests to see if it has been paid.",
     directory: true,
     readOnly: true,
-    shape: { amount, token: symbol, note: z.string().max(140).optional() },
-    async run(p, a: { amount: string; token: string; note?: string }, deps) {
+    creates: true,
+    shape: {
+      amount,
+      token: symbol.describe("The coin the user wants to receive"),
+      note: z.string().max(140).optional().describe("What it is for. The payer sees this"),
+      name: z
+        .string()
+        .trim()
+        .min(1)
+        .max(40)
+        .optional()
+        .describe(
+          "The user's own name, shown to the payer. Only if the user gave it; it stays for their later links",
+        ),
+    },
+    async run(p, a: { amount: string; token: string; note?: string; name?: string }, deps) {
+      const requests = paymentRequests(deps);
       const acct = await account(p, deps);
-      const u = new URL("/request", deps.payUrl);
-      u.searchParams.set("to", acct.walletAddress);
-      u.searchParams.set("amount", a.amount);
-      u.searchParams.set("token", a.token.toUpperCase());
-      if (a.note) u.searchParams.set("note", a.note);
-      return { url: u.toString() };
+      const t = await token(a.token, deps);
+      return friendly(requests.create(acct, { ...a, token: t.symbol }));
+    },
+  },
+  {
+    name: "check_payment_requests",
+    title: "Check payment requests",
+    description:
+      "See whether links made with request_payment have been paid. Gives one by its id, or the user's 20 newest.",
+    directory: true,
+    readOnly: true,
+    shape: { id: z.string().max(64).optional() },
+    async run(p, a: { id?: string }, deps) {
+      const requests = paymentRequests(deps);
+      if (!a.id) return { requests: await friendly(requests.list(p.userId)) };
+      const r = await friendly(requests.get(p.userId, a.id));
+      if (!r) throw new ToolError("No payment request with that id.");
+      return { requests: [r] };
     },
   },
   {

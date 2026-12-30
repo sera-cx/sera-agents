@@ -13,6 +13,8 @@
  *   SERA_API_KEY, SERA_API_SECRET    for history (balances fall back to on-chain reads)
  *   SERA_RPC_URL                     JSON-RPC for on-chain balances (default publicnode for the network)
  *   SERA_APPROVE_URL, SERA_PAY_URL   app links (defaults https://fx.sera.cx/ai/approve, https://pay.sera.cx)
+ *   MONETAPAY_KEY                    turns on "pay me" links; same value as SERA_PARTNER_KEY on MonetaPay
+ *   MONETAPAY_URL                    default https://monetapay.to
  *   STRONG_CONFIRM_ABOVE_MYR         default 5000
  *   SERA_SIGNER_KEY                  enables the executor for tier 1 payments (base64 PKCS8 P-256)
  *   SERA_APP_ORIGINS                 comma-separated browser origins for /app/* (default https://fx.sera.cx)
@@ -24,6 +26,7 @@ import { makeVerifier } from "./auth.js";
 import { fromPGlite, fromPgPool, migrate, type Sql } from "./db.js";
 import type { Account, Deps } from "./deps.js";
 import { releaseDue } from "./executor.js";
+import { MonetaPay } from "./monetapay.js";
 import { makeOAuth } from "./oauth.js";
 import { PgStore } from "./pg-store.js";
 import { PrivySeraExecutor } from "./privy-executor.js";
@@ -162,6 +165,14 @@ const deps: Deps = {
   },
   strongConfirmAbove: BigInt(Number(process.env.STRONG_CONFIRM_ABOVE_MYR ?? 5000) * 100),
   approveUrl: process.env.SERA_APPROVE_URL ?? "https://fx.sera.cx/ai/approve",
+  // Links are for the network Sera runs on here, so test links never ask for real money.
+  requests: process.env.MONETAPAY_KEY
+    ? new MonetaPay(
+        process.env.MONETAPAY_URL || "https://monetapay.to",
+        process.env.MONETAPAY_KEY,
+        seraApiUrl.includes("testnet") ? "sepolia" : "ethereum",
+      )
+    : undefined,
   payUrl: process.env.SERA_PAY_URL ?? "https://pay.sera.cx",
   now: () => Date.now(),
   newId: () => randomUUID(),

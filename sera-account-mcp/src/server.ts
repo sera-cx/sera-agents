@@ -67,10 +67,10 @@ export function buildMcpServer(principal: Principal, cfg: ServerConfig): McpServ
         description: t.description,
         annotations: {
           title: t.title,
-          readOnlyHint: t.readOnly,
+          readOnlyHint: t.readOnly && !t.creates,
           destructiveHint: false,
-          idempotentHint: t.readOnly,
-          openWorldHint: !t.readOnly,
+          idempotentHint: t.readOnly && !t.creates,
+          openWorldHint: !t.readOnly || t.creates === true,
         },
         ...(hasInput ? { inputSchema: t.shape } : {}),
       },
