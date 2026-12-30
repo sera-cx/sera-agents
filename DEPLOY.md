@@ -92,23 +92,24 @@ When you see `certificate obtained successfully` for `agents.sera.cx`, you're li
 
 ---
 
-## Starter apps at store.sera.cx
+## Starter apps store at agents.sera.cx/store
 
-The open-source starter apps in [`apps/`](apps/README.md) (payroll, split bills, send home and nine more) are served by the `apps` container under one host: `https://store.sera.cx/<app>/`, plus `https://store.sera.cx/catalog.json` for the Sera app's Browser tab. They are static files: no secrets, no keys, no server state. The container is opt-in through the `apps` compose profile, so the rest of the stack is unaffected until you start it.
+The open-source starter apps in [`apps/`](apps/README.md) (payroll, split bills, send home and nine more) are served by the `apps` container under this host: the store page at `https://agents.sera.cx/store/`, each app at `https://agents.sera.cx/store/<app>/`, and `https://agents.sera.cx/store/catalog.json` for the Sera app's Browser tab. They are static files: no secrets, no keys, no server state. No new DNS record is needed. The container is opt-in through the `apps` compose profile; until it runs, `/store` answers 502 and the rest of agents.sera.cx is unaffected. Caddy gives `/store` its own security headers (the apps need inline scripts, Privy popups and calls to the Sera API); the landing page keeps its strict ones.
 
-1. DNS: add an `A` record (or `CNAME`) for `store` on `sera.cx` pointing at this VM, same as `agents`.
-2. Optional, in `.env`: `APPS_PRIVY_APP_ID=<Privy app id>` turns on browser sign-in (without it, a browser visitor gets demo mode with real quotes and no signing; inside the Sera app the wallet is injected either way). `APPS_SERA_NETWORK=sepolia` is the default; set `mainnet` only when the apps should move real funds. The Privy app must list `https://store.sera.cx` as an allowed origin.
-3. On the VM:
+Nothing else on agents.sera.cx keeps a sign-in or browser storage, which is why the apps can share its origin. Keep it that way: apps that people or the AI make go on a separate domain, never under sera.cx.
+
+1. Optional, in `.env`: `APPS_PRIVY_APP_ID=<Privy app id>` turns on browser sign-in (without it, a browser visitor gets demo mode with real quotes and no signing; inside the Sera app the wallet is injected either way). `APPS_SERA_NETWORK=sepolia` is the default; set `mainnet` only when the apps should move real funds. The Privy app must list `https://agents.sera.cx` as an allowed origin.
+2. On the VM:
 
    ```bash
-   git pull
    docker compose --profile apps up -d --build apps   # ~3-5 min: builds all 12 apps
-   docker compose restart caddy                       # loads the store.sera.cx site
-   curl -fsS https://store.sera.cx/catalog.json | head -c 200
-   curl -fsSI https://store.sera.cx/payroll/ | head -1  # HTTP/2 200
+   docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile
+   curl -fsSI https://agents.sera.cx/store/ | head -1          # HTTP/2 200
+   curl -fsS https://agents.sera.cx/store/catalog.json | head -c 200
+   curl -fsSI https://agents.sera.cx/store/payroll/ | head -1  # HTTP/2 200
    ```
 
-To roll an app change: `git pull && docker compose --profile apps up -d --build apps`.
+To roll an app change: `docker compose --profile apps up -d --build apps`.
 
 ---
 
