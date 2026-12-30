@@ -57,6 +57,9 @@ sera-agents/
 ├── x402-fx-facilitator/          x402 `fx` scheme (Sera FX402): pay in any stablecoin,
 │                                 seller gets an exact amount of its token. Spec in x402/fx/.
 │
+├── wdk-protocol-swap-sera-evm/   Swap module for Tether's WDK: stablecoin FX on Sera
+│                                 (USD₮ → MYRT, XSGD, EURC…), gasless for permit tokens.
+│
 ├── integrations/                 Per-host integration configs + READMEs.
 │   ├── openclaw/                 Sera in OpenClaw (3 paths: MCP, clawhub, plugin).
 │   ├── hermes/                   Sera in Hermes (native MCP + skill wrapper).
@@ -257,6 +260,7 @@ Honest read of what's solid vs what's still moving:
 | `x402-service/` demo mode | **Experimental** | Self-contained; no facilitator needed; safe to run locally |
 | `x402-service/` live mode | **Wired, not yet production-verified** (v0.6.0) | Coinbase CDP facilitator integration shipped (`verifyPayment` + `settlePayment` call `/verify` and `/settle`). Atomic CAS idempotency, `Cache-Control: no-store`, `X402_CONFIRMATION_DEPTH ≥ 3` enforced. Operator-gated behind `X402_LIVE_ACK=true` — boot refuses without it, pending Base Sepolia E2E verification. See [`x402-service/README.md`](x402-service/README.md) + [`SECURITY-MODEL.md`](SECURITY-MODEL.md). |
 | `x402-fx-facilitator/` (scheme `fx`, Sera FX402) | **Trial** (v0.4.0, npm `sera-x402-fx`) | Keyless facilitator: `/verify`, `/settle`, `/supported`, `/fx/quote`, `@x402/core` adapters, `payWithFx()` for agents, sanctions screening. Hosted at `agents.sera.cx/fx402/` (Sepolia); mainnet operator-gated. Sepolia E2E passed. Tutorial: [`docs/tutorials/fx402.html`](docs/tutorials/fx402.html). Spec: [`x402/fx/`](x402/fx/scheme_fx.md). |
+| `wdk-protocol-swap-sera-evm/` | **Trial** (v0.1.0, not yet on npm) | `SwapProtocol` module for Tether's WDK: quote and swap stablecoins on Sera by signing an intent (no wallet transaction). Exact-input and exact-output, `minAmountOut`, `swapMaxFee` on the gas Sera deducts. Sepolia smoke run passed (USD₮ → MYRT). |
 | Streamable HTTP MCP usage in templates | **Available** | `chat-cli`, `web-chat`, and `webhook-agent` select it with `SERA_MCP_URL`; stdio remains the default. |
 | `npx create-sera-agent` scaffolder | **Planned** | After more template adoption. |
 

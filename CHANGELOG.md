@@ -4,6 +4,9 @@ All notable changes to `sera-agents` are documented in this file.
 
 ## [Unreleased]
 
+### Added — Tether WDK swap module
+- `wdk-protocol-swap-sera-evm/` (v0.1.0): WDK `SwapProtocol` implementation for Sera. Signs Sera `Intent` (+ EIP-2612 `Permit`) and submits it; no wallet transaction, gas taken from the output by default. Refuses quotes that change taker, recipient, tokens or amounts; `minAmountOut`, `swapMaxFee`, exact-output search; `getSpender()` for non-permit tokens. 10 unit tests; Sepolia smoke run (2 USD₮ → 4.279539 MYRT) accepted.
+
 ### Added — FX402 launch
 - npm package `sera-x402-fx` v0.4.0 (was the private `x402-fx-facilitator` workspace): library exports, `sera-x402-fx-facilitator` CLI, publish workflow on tag `sera-x402-fx-v*` (needs `NPM_TOKEN`).
 - `payWithFx(url, init, { wallet, inputToken, approve })`: one-call payer for assistants (402 → quote → approve → sign → retry). Uses the official Sera API per network, not the seller's.

@@ -8,6 +8,7 @@
     "sera-agent",
     "x402-service",
     "x402-fx-facilitator",
+    "wdk-protocol-swap-sera-evm",
     "sera-guardian",
     "sera-account-mcp",
     "templates/chat-cli",

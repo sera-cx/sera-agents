@@ -1,0 +1,57 @@
+{
+  "name": "wdk-protocol-swap-sera-evm",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Sera stablecoin FX swap module for WDK (Wallet Development Kit) by Tether: swap USD\u20ae and other stablecoins into local-currency stablecoins, settled on Sera's order book. Gasless for EIP-2612 tokens.",
+  "keywords": [
+    "wdk",
+    "protocol",
+    "swap",
+    "stablecoin",
+    "fx",
+    "sera",
+    "ethereum"
+  ],
+  "license": "SEE LICENSE IN LICENSE",
+  "homepage": "https://github.com/sera-cx/sera-agents/tree/main/wdk-protocol-swap-sera-evm",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sera-cx/sera-agents.git",
+    "directory": "wdk-protocol-swap-sera-evm"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "tsc -p tsconfig.build.json",
+    "prepublishOnly": "npm run build && npm test",
+    "prepack": "cp ../LICENSE LICENSE",
+    "postpack": "rm -f LICENSE",
+    "smoke:sepolia": "tsx scripts/sepolia-smoke.ts"
+  },
+  "peerDependencies": {
+    "@tetherto/wdk-wallet": ">=1.0.0-beta.28"
+  },
+  "devDependencies": {
+    "@tetherto/wdk-wallet": "1.0.0-beta.28",
+    "typescript": "^5.4.0",
+    "vitest": "^4.1.9",
+    "tsx": "^4.0.0",
+    "viem": "^2.58.8"
+  }
+}
